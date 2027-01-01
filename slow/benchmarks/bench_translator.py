@@ -1,5 +1,6 @@
 """The scorecard with the real model. python bench_translator.py asks the tuning questions and writes results_dev.md.
---final asks the final questions instead: the first result is kept in results_final.md, later ones go to results_final_rerun.md."""
+--final and --second ask those questions instead: the first result is kept in results_final.md or results_second.md, later ones
+go to results_final_rerun.md or results_second_rerun.md."""
 import subprocess
 import sys
 import time
@@ -71,18 +72,18 @@ def hardware(idle=(20, 40)):
 
 def save(name, text):
     first = HERE / f"{name}.md"
-    out = first.with_name(f"{name}_rerun.md") if name.endswith("final") and first.exists() else first
+    out = first.with_name(f"{name}_rerun.md") if not name.endswith("dev") and first.exists() else first
     out.write_bytes(text.encode("utf-8"))
     print(f"{text}\nwritten to {out.name}")
 
 
 if __name__ == "__main__":
-    split = "final" if "--final" in sys.argv else "dev"
+    split = next((s for s in ("final", "second") if f"--{s}" in sys.argv), "dev")
     table, fast, model = hardware()
     remember = Remember(model)
     text, targets, wrong = scorecard.run(lambda m: Translator(m, remember).ask, split)
     lines = [f"- {c}: \"{t}\" got \"{g}\", expected {e or 'no answer'}" for c, t, e, g in {(c, w): (c, t, e, g) for c, w, t, e, g in wrong}.values()]
     save(f"results_{split}", "\n\n".join([
-        f"# Translator, {'final' if split == 'final' else 'tuning'} questions", f"Least confidence {SURE}. {len(remember.known)} different questions reached the model.",
+        f"# Translator, {'tuning' if split == 'dev' else split} questions", f"Least confidence {SURE}. {len(remember.known)} different questions reached the model.",
         text, f"## Wrong answers and leaks: {len(wrong)}", *(["\n".join(lines)] if lines else []), "## Hardware", table,
         "\n".join(f"- {'PASS' if ok else '**FAIL**'}: {t}" for t, ok in (targets | fast).items())]) + "\n")

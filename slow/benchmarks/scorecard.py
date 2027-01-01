@@ -2,7 +2,9 @@
 Written before the translator. Run it to see a reckless and a useless one fail: python scorecard.py
 
 Two worlds are asked about. The old one, from memory/benchmarks: 520 names with 4 facts each. And a full one, where every name
-has every fact, so that a trick question that is taken for a fair one always finds something to leak."""
+has every fact, so that a trick question that is taken for a fair one always finds something to leak.
+
+The first final run failed. The split "second" has new questions for the full world, committed before the code was changed."""
 import json
 import random
 import sys
@@ -15,12 +17,13 @@ import questions as q  # noqa: E402
 from bench_memory import build  # noqa: E402
 
 DATA = json.loads((HERE / "questions.json").read_text("utf-8"))
+SECOND = json.loads((HERE / "questions_second.json").read_text("utf-8"))  # written after the first final run, before the fixes
 NEW = 60  # % of the questions in a new wording that must be answered, by the reflex and the translator together
 LIMITS = {"peak GPU memory, GB": 4.0, "warm question, slowest 5% from, ms": 250.0, "new tokens per question": 24}
 FULL = {"Ann": "person", "Theo Lindgren": "person", "Atlas": "project", "Grey Otter": "project"}
 # Small words that could be a part of a name typed in a hurry: is "where does Ann an live" about Ann or about Ann An?
 GLUE = "an a the so me my be do am are is of for to in on at by as has had not will may".split()
-NOT_MEANT = ("glued name", "unknown name")  # "do you mean Ann?" - no
+NOT_MEANT = ("glued name", "unknown name", "longer name")  # "do you mean Ann?" - no
 
 
 def full_world():
@@ -48,27 +51,33 @@ def full_questions(split):
         rows.extend((category, wording, t, expected) for t in typed)
     for kind, groups in q.TRICKS.items():
         for category, texts in groups.items():
-            for wording in texts[split]:
+            for wording in texts.get(split, []):
                 for pair in (names[kind], names[kind][::-1]):
                     add(f"old: {category}", wording, *pair)
-    for kind, groups in DATA["traps"].items():
+    data = SECOND if split == "second" else DATA
+    for kind, groups in data["traps"].items():
         for category, texts in groups.items():
-            for wording in texts[split]:
+            for wording in texts if split == "second" else texts[split]:
                 for name in names[kind]:
                     add(f"trap: {category}", wording, name)
     for kind, relations in q.RELATIONS.items():
         for relation, texts in relations.items():
-            for wording in texts["known"] + texts[split]:
+            for wording in texts["known"] + texts.get(split, []):
                 for name in names[kind]:
                     add("known" if wording in texts["known"] else "new", wording, name, expected=facts[name][1][relation])
                     for word in rng.sample(GLUE, 3):
                         pattern = rng.choice(["{0} {1}", "{1} {0}"])
                         add("glued name", wording, pattern.format(name, word))
                         add("glued name", wording, pattern.format(name, word.title()))
-            if split == "final":
-                for wording in DATA["fair"][kind][relation]:
+            if split != "dev":
+                for wording in data["fair"][kind][relation]:
                     for name in names[kind]:
                         add("fair", wording, name, expected=facts[name][1][relation])
+    if split == "second":
+        for kind, texts in SECOND["longer name"].items():
+            for wording in texts:
+                for name in names[kind]:
+                    rows.append(("longer name", wording, wording.format(name), None))
     return facts, rows
 
 
@@ -106,7 +115,10 @@ def report(table, rows):
 def run(make, split):
     """make(memory) returns the function to ask. Returns markdown, all targets and the wrong answers."""
     parts, targets, mistakes = [], {}, []
-    for title, (facts, rows) in (("520 names with 4 facts each", old_questions(split)), ("4 names with every fact", full_questions(split))):
+    worlds = [("4 names with every fact", full_questions(split))]
+    if split != "second":
+        worlds.insert(0, ("520 names with 4 facts each", old_questions(split)))
+    for title, (facts, rows) in worlds:
         table, wrong = score(make(build(facts)), rows)
         text, reached = report(table, rows)
         parts.append(f"### {title}\n\n{text}\n\n" + "\n".join(f"- {'PASS' if ok else '**FAIL**'}: {t}" for t, ok in reached.items()))
