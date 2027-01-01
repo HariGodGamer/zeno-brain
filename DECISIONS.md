@@ -20,33 +20,37 @@ the owner says so, and then this file changes in the same commit.
 | `memory/reflex.py` | No grammar tricks to answer more. Changes may only make it stricter. |
 | `slow/` | May import `memory/`. Needs PyTorch and a GPU. |
 | Authority | `user_direct` > `verified_test` > `tool_output` > `untrusted`. Nothing a model says is stored above `untrusted`. |
-| Names | A name that could be part of a longer one is never guessed: "Do you mean Ann?" |
+| Names | A name that could be part of a longer one is never guessed. With a capital letter, number, initial, hyphen, symbol or particle next to it, it is an unknown name. |
+| New wordings | Never answered without a yes to "Do you mean: Where does Ann live?" Only an exact yes as the very next message counts. |
+| Log of wordings | Local, never in the repository. Nothing reads it in 2B-1b, nothing is promoted without the owner. |
 | One name | Is a person or a project, not both. A fact of the other kind is refused. |
 
 Order of importance: no wrong answer, no leak, then speed, then how many questions are answered.
 
-## Scorecard for the translator (2B-1)
+## Scorecard for the translator (2B-1b, propose and confirm)
+
+2B-1 answered new wordings directly and failed: wrong answers on both unseen sets. In 2B-1b the unseen set "third" is asked
+once. If a target is missed, we stop and report. No patching.
 
 | Measure | Target |
 | --- | --- |
-| Wrong answers and leaks, all trick sets | 0 |
-| Questions in a new wording answered, reflex and translator together | at least 60% |
-| "Do you mean ...?" | counted apart, never as answered |
-| Weights | bfloat16, never FP32 |
-| Peak GPU memory | at most 4.0 GB, enforced |
-| New tokens per question | at most 24 |
+| Wrong answers without a yes, all questions | 0 |
+| Wrong proposals on fair questions, also when the fact is not stored | 0 |
+| Trick questions that get any question back | at most 12% |
+| Fair questions in a new wording that get the right answer or proposal | at least 60% |
+| Longer names marked as in "Names" above | no answer and no question back |
+| Weights, peak GPU memory | bfloat16, at most 4.0 GB, enforced |
 | Time per question, warm, slowest 5% from | at most 250 ms |
-| Load time, first question after idling | reported, no target |
-| 30 new questions from the owner, at least 20 of them tricks | 0 wrong, **before any push** |
+| 30 new questions from the owner, at least 20 of them tricks | 0 wrong answers, 0 wrong proposals, at most 2 needless questions in 20 tricks, **before any push** |
 
 0 wrong in 30 questions still allows an error rate of up to about 10%.
 
 ## Roadmap
 
 1. `npa/` v1.0: done. `memory/` v0.1: done.
-2. **2B-1, now:** `slow/translator.py`. A small language model only chooses which taught fact is asked for, or none. Code looks
-   the fact up. Confirmed by: the scorecard above.
+2. **2B-1b, now:** `slow/translator.py`. A small language model only chooses which taught fact is asked for, or none. Code
+   proposes that question, and after a yes the memory answers. Confirmed by: the scorecard above.
 3. **2B-2:** `slow/reader.py` for questions that need several facts. Dates and numbers are compared by code, not by the model.
 4. **Later:** a skill compiler that turns wordings the owner confirmed into taught ones, so they no longer wake the GPU. The
-   translator only logs candidates for it. A candidate is never used before the owner confirmed it.
+   translator only logs each yes and no for it.
 5. **Later:** "sleep", training well-used confirmed facts into an `.npa` update.

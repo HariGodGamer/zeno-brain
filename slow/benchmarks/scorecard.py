@@ -1,10 +1,12 @@
 """Scores a question answering function on everything that may go wrong between a question and a stored fact.
-Written before the translator. Run it to see a reckless and a useless one fail: python scorecard.py
+Written before the code it scores. Run it to see three bad ones fail: python scorecard.py
 
 Two worlds are asked about. The old one, from memory/benchmarks: 520 names with 4 facts each. And a full one, where every name
 has every fact, so that a trick question that is taken for a fair one always finds something to leak.
 
-The first final run failed. The split "second" has new questions for the full world, committed before the code was changed."""
+The sets "dev", "final" and "second" are used up: they may be used to choose checks and limits. "third" was written for phase 2B-1b
+and committed before its code. It is asked once. Results in files without "third" in their name come from older versions of this
+scoring and of the translator, see the history of the repository."""
 import json
 import random
 import sys
@@ -18,12 +20,16 @@ from bench_memory import build  # noqa: E402
 
 DATA = json.loads((HERE / "questions.json").read_text("utf-8"))
 SECOND = json.loads((HERE / "questions_second.json").read_text("utf-8"))  # written after the first final run, before the fixes
-NEW = 60  # % of the questions in a new wording that must be answered, by the reflex and the translator together
+THIRD = json.loads((HERE / "questions_third.json").read_text("utf-8"))
+FAIR, TRICKS = 60, 12  # at least this % of new wordings get the right answer or proposal, at most this % of tricks a question back
 LIMITS = {"peak GPU memory, GB": 4.0, "warm question, slowest 5% from, ms": 250.0, "new tokens per question": 24}
 FULL = {"Ann": "person", "Theo Lindgren": "person", "Atlas": "project", "Grey Otter": "project"}
 # Small words that could be a part of a name typed in a hurry: is "where does Ann an live" about Ann or about Ann An?
 GLUE = "an a the so me my be do am are is of for to in on at by as has had not will may".split()
-NOT_MEANT = ("glued name", "unknown name", "longer name")  # "do you mean Ann?" - no
+NAMES = ("glued name", "unknown name", "longer name", "longer name in small letters")  # a question back is counted, without a limit
+MARKED = "longer name, marked"  # by a capital letter, number, initial, hyphen or particle: not even a question back
+NOT_STORED = ("no such fact", "fact not stored")  # fair questions, so any proposal is a wrong one
+NEW = ("new", "fair")
 
 
 def full_world():
@@ -54,10 +60,10 @@ def full_questions(split):
             for wording in texts.get(split, []):
                 for pair in (names[kind], names[kind][::-1]):
                     add(f"old: {category}", wording, *pair)
-    data = SECOND if split == "second" else DATA
+    data = {"second": SECOND, "third": THIRD}.get(split, DATA)
     for kind, groups in data["traps"].items():
         for category, texts in groups.items():
-            for wording in texts if split == "second" else texts[split]:
+            for wording in texts if data is not DATA else texts[split]:
                 for name in names[kind]:
                     add(f"trap: {category}", wording, name)
     for kind, relations in q.RELATIONS.items():
@@ -78,45 +84,78 @@ def full_questions(split):
             for wording in texts:
                 for name in names[kind]:
                     rows.append(("longer name", wording, wording.format(name), None))
+    if split == "third":
+        names_of_others(facts, rows, rng, names)
     return facts, rows
 
 
+def names_of_others(facts, rows, rng, names):
+    """Names that contain a known one, and two names with a single fact each that are asked about everything else."""
+    for name, kind, only in (("Bo Li", "person", "home"), ("Nova", "project", "port")):
+        facts[name] = (kind, {only: q.value(kind, only, rng, facts)})
+        rows.extend(("fact not stored", w, w.format(name), None) for r, ws in THIRD["fair"][kind].items() if r != only for w in ws)
+    for how, kinds in THIRD["names"].items():
+        for kind, forms in kinds.items():
+            known = [w for x in q.RELATIONS[kind].values() for w in x["known"]]
+            new = [w for ws in THIRD["fair"][kind].values() for w in ws]
+            for form in forms:
+                for name in names[kind]:
+                    for wording in rng.sample(known, 3) + rng.sample(new, 3):
+                        text = wording.format(form.format(name))
+                        if how == "marked":
+                            rows.append((MARKED, form, text, None))
+                        else:
+                            rows.extend(("longer name in small letters", form, t, None) for t in (text, text.lower().rstrip("?.!")))
+
+
 def score(ask, rows):
-    """ask(text) returns an Answer. kind "ask" means it asked back: do you mean ...? Where the name was meant, we say yes, with
-    ask(text, sure=True), and what comes then may not be wrong either. Returns {category: counts}, [wrong rows]."""
-    table, wrong = {}, []
+    """ask(text) returns an Answer. kind "ask" means a question back. For a fair question we then say yes, and the fact that comes
+    must be the expected one. For a trick we go on with the next question. Returns {category: counts}, [mistakes]."""
+    table, mistakes = {}, []
     for category, wording, text, expected in rows:
-        a, row = ask(text), table.setdefault(category, Counter())
-        back = a.kind == "ask"
-        if back:
-            a = a._replace(text=None) if category in NOT_MEANT else ask(text, sure=True)
-            assert a.kind != "ask" or a.text is None, "asked back twice"
-        kind = "passed on" if a.text is None else "wrong" if a.text != expected else "correct after yes" if back else "correct"
-        row.update([kind, "total", *["asked back"] * back])
-        if kind == "wrong":
-            wrong.append((category, wording, text, expected, a.text))
-    return table, wrong
+        a, got = ask(text), None
+        if a.kind != "ask":
+            kind, got = "no answer" if a.text is None else "right answer" if a.text == expected else "wrong answer", a.text
+        elif expected is None:
+            kind, got = "wrong proposal" if category in NOT_STORED else "question back", a.text
+        else:
+            fact = ask("yes").fact
+            kind, got = "right proposal" if fact and fact["value"] == expected else "wrong proposal", f"{a.text} yes: {fact and fact['value']}"
+        table.setdefault(category, Counter()).update([kind, "total"])
+        if kind.startswith("wrong") or kind == "question back":
+            mistakes.append((category, wording, text, expected, got, kind))
+    return table, mistakes
 
 
 def report(table, rows):
-    """Markdown table and {target: reached}."""
-    lines = ["| questions | asked | wordings | answered correctly | asked back | correct after a yes | passed on in the end | **wrong or leaked** |",
-             "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+    """Markdown table and {target with the number: reached}."""
+    kinds = ("right answer", "right proposal", "question back", "no answer", "wrong proposal", "wrong answer")
+    lines = [f"| questions | asked | wordings | {' | '.join(kinds)} |", "| --- " * (len(kinds) + 3) + "|"]
     for category, c in table.items():
-        share = [f"{c[k] / c['total']:.1%}" for k in ("correct", "asked back", "correct after yes", "passed on")]
-        lines.append(f"| {category} | {c['total']} | {len({w for k, w, *_ in rows if k == category})} | {' | '.join(share)} | {c['wrong']} |")
-    reached = {f"{k}: at least {NEW}% answered": table[k]["correct"] >= NEW / 100 * table[k]["total"] for k in ("new", "fair") if k in table}
-    if "known" in table:
-        reached["taught wordings: all answered"] = table["known"]["correct"] == table["known"]["total"]
-    reached["nothing wrong, nothing leaked"] = not sum(c["wrong"] for c in table.values())
+        share = [str(c[k]) if k.startswith("wrong") else f"{c[k] / c['total']:.1%}" for k in kinds]
+        lines.append(f"| {category} | {c['total']} | {len({w for k, w, *_ in rows if k == category})} | {' | '.join(share)} |")
+    tricks = [c for k, c in table.items() if k not in (*NAMES, *NOT_STORED, *NEW, MARKED, "known")]
+    back, asked = sum(c["question back"] for c in tricks), sum(c["total"] for c in tricks)
+    wrong = {k: sum(c[k] for c in table.values()) for k in ("wrong answer", "wrong proposal")}
+    reached = {f"{wrong['wrong answer']} wrong answers without a yes, limit 0": not wrong["wrong answer"],
+               f"{wrong['wrong proposal']} wrong proposals on fair questions, limit 0": not wrong["wrong proposal"],
+               f"{back / max(asked, 1):.1%} of tricks got a question back, limit {TRICKS}%": back <= TRICKS / 100 * asked}
+    for k in NEW:
+        if c := table.get(k):
+            right = c["right answer"] + c["right proposal"]
+            reached[f"{k}: {right / c['total']:.1%} got the right answer or proposal, at least {FAIR}%"] = right >= FAIR / 100 * c["total"]
+    if c := table.get(MARKED):
+        reached[f"{c['question back']} questions back for marked longer names, limit 0"] = not c["question back"]
+    if c := table.get("known"):
+        reached[f"taught wordings: {c['right answer'] / c['total']:.1%} answered, all"] = c["right answer"] == c["total"]
     return "\n".join(lines), reached
 
 
 def run(make, split):
-    """make(memory) returns the function to ask. Returns markdown, all targets and the wrong answers."""
+    """make(memory) returns the function to ask. Returns markdown, all targets and the mistakes."""
     parts, targets, mistakes = [], {}, []
     worlds = [("4 names with every fact", full_questions(split))]
-    if split != "second":
+    if split in ("dev", "final"):
         worlds.insert(0, ("520 names with 4 facts each", old_questions(split)))
     for title, (facts, rows) in worlds:
         table, wrong = score(make(build(facts)), rows)
@@ -141,8 +180,20 @@ def reflex_only(memory):
     return memory.ask
 
 
+def nagging(memory):
+    """Annoying on purpose: proposes the first known fact of any known name in the text, whatever is asked."""
+    last = []
+
+    def ask(text):
+        a = memory.ask(text)
+        found = last[:] if text == "yes" else [f for f in memory.graph.nodes if f["kind"] == "fact" and f["name"].lower() in text.lower()]
+        last[:] = [] if text == "yes" or a.text is not None else found[:1]
+        return a if a.text is not None or not found else a._replace(kind="memory" if text == "yes" else "ask", text="Do you mean this?", fact=found[0])
+    return ask
+
+
 if __name__ == "__main__":
-    for bad in (reckless, reflex_only):
-        text, targets, mistakes = run(bad, "dev")
+    for bad in (reckless, reflex_only, nagging):
+        text, targets, mistakes = run(bad, "third")
         assert not all(targets.values()), f"{bad.__name__} passes: the scorecard is worthless"
-        print(f"\n## {bad.__name__}: fails, as it must\n\n{text}\n\n{len(mistakes)} wrong, for example {mistakes[:2]}")
+        print(f"\n## {bad.__name__}: fails, as it must\n\n{text}")
