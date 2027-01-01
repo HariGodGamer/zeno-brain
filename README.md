@@ -7,6 +7,7 @@ limits. [DECISIONS.md](DECISIONS.md) records what is fixed and what comes next.
 | --- | --- | --- |
 | 1. Weight archive: `.npa` | [npa/](npa/README.md) | v1.0, file format frozen |
 | 2. Memory graph in RAM and a reflex layer | [memory/](memory/README.md) | v0.1.2, answers few new wordings by itself |
+| 2B-1. Translator for new wordings, with a small language model | [slow/](slow/README.md) | **not good enough yet**: 2 of 149 unseen tricks answered wrongly, 32% of new wordings answered |
 
 ## Phase 1: .npa v1.0
 
@@ -70,7 +71,8 @@ believed.
 - **Good:** 0 wrong answers in 9,464 test questions, 5,304 of them tricks, and 0 in a blind test with 30 questions from someone
   else. Recall from 10,000 nodes takes a few milliseconds.
 - **Bad:** only 11% of questions in a new wording are answered directly. The target was 60%. It was 31% until we closed a leak
-  with names that contain another name. The rest is passed on to a language model, which is not part of this phase yet.
+  with names that contain another name. The rest is passed on. [slow/](slow/README.md) is
+  the first try at a language model for it.
 
 [memory/README.md](memory/README.md) has the results, the limits and an example.
 
@@ -81,7 +83,8 @@ pip install -e .[test]
 pytest
 ```
 
-They take about 30 seconds and need no downloads. GPU tests are skipped without a CUDA GPU.
+They take about 40 seconds and need no downloads. GPU tests are skipped without a CUDA GPU, and the test with the language model
+without that model.
 
 ## Licence
 
