@@ -1,6 +1,6 @@
 """The scorecard with the real model. python bench_translator.py asks the tuning questions and writes results_dev.md.
 --final and --second ask those questions instead: the first result is kept in results_final.md or results_second.md, later ones
-go to results_final_rerun.md or results_second_rerun.md."""
+go to results_final_rerun.md or results_second_rerun.md. --quick leaves out the hardware measurements."""
 import subprocess
 import sys
 import time
@@ -79,7 +79,7 @@ def save(name, text):
 
 if __name__ == "__main__":
     split = next((s for s in ("final", "second") if f"--{s}" in sys.argv), "dev")
-    table, fast, model = hardware()
+    table, fast, model = ("Not measured in this run.", {}, Qwen()) if "--quick" in sys.argv else hardware()
     remember = Remember(model)
     text, targets, wrong = scorecard.run(lambda m: Translator(m, remember).ask, split)
     lines = [f"- {c}: \"{t}\" got \"{g}\", expected {e or 'no answer'}" for c, t, e, g in {(c, w): (c, t, e, g) for c, w, t, e, g in wrong}.values()]

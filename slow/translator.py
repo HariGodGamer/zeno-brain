@@ -13,10 +13,13 @@ from memory.reflex import ASK, NEUTRAL, OPENERS, PREPOSITIONS, capitals, parse, 
 MODEL = Path(__file__).parent / "models" / "Qwen2.5-1.5B-Instruct"
 MAX_GB, MAX_CHARS, LETTERS = 4.0, 300, "ABCDEFGHIJKLMOPQRSTUVWXYZ"  # no N: that means none
 SURE = 0.5  # the least confidence that is good enough, chosen on the tuning questions and generated tricks, never on the final ones
-OTHER_TIME = set("did was were will would used before first last next ever never not until ago".split())
+OTHER_TIME = set("did was were will would should used before first last next ever never not until ago".split())
 WEAK = {stem("can"), stem("with"), "ha"}  # taught words that say nothing about which fact is meant
 SMALL = NEUTRAL | OTHER_TIME | set("'s i me my we us our you your he him his she her they no so or and but if than then this these those "
-                                   "there here may might must can could should with from into about up out off all any been being".split())
+                                   "there here may might must can could with from into about up out off all any been being".split())
+
+
+QUIET = {stem(w) for w in SMALL}
 
 
 class Translator:
@@ -26,13 +29,14 @@ class Translator:
 
     def __init__(self, memory, model, log=None):
         self.memory, self.model, self.log, self.logged = memory, model, log, set()
-        self.wordings, self.words, self.asks = defaultdict(list), defaultdict(set), defaultdict(set)
+        self.wordings, self.words, self.roles, self.asks, self.lasts = defaultdict(list), *(defaultdict(set) for _ in range(4))
         for words, relation in memory.reflex.exact.items():
             self.wordings[relation].append(" ".join(words).replace("@ 's", "@'s"))
         self.near = {self.around(words) for words in memory.reflex.exact}
         for relation, taught in memory.reflex.taught.items():
-            self.words[relation] = {word.removeprefix("not ") for t in taught for word, _ in t.words}
-            self.asks[relation] = {t.ask for t in taught}
+            self.roles[relation] = {(word.removeprefix("not "), role) for t in taught for word, role in t.words}
+            self.words[relation] = {word for word, _ in self.roles[relation]}
+            self.asks[relation], self.lasts[relation] = {t.ask for t in taught}, {t.last for t in taught} | {""}
 
     @staticmethod
     def around(words):
@@ -43,6 +47,8 @@ class Translator:
 
     def crowded(self, words):
         """Is there a small word next to the name that no taught wording has there? It may belong to the name: does Ann an live."""
+        if words[1:2] == ["@"] and words[0] not in ASK and words[0] not in SMALL:
+            return True  # Miller Ann lives where: the first word of a text always has a capital letter
         (first, far, left, right, beyond), near = self.around(words), self.near
         blur = lambda w: w if w in SMALL or not w else "ask" if w in ASK else "word"
         before, after = {w[2] for w in near}, {stem(w[3]) for w in near}
@@ -88,9 +94,14 @@ class Translator:
 
     def fits(self, question, words, relation):
         """Code can veto the model, never the other way round. Everything here only makes the translator say less."""
-        taught, stems = self.words[relation], {word.removeprefix("not ") for word, _ in question.words}
-        return (not stems & (set().union(*self.words.values()) - taught - WEAK)  # Ann's sister + live: two facts in one question
+        taught, roles = self.words[relation], {(word.removeprefix("not "), role) for word, role in question.words}
+        stems = {word for word, _ in roles}
+        known = stems & taught - WEAK
+        return (not (known and stems - taught - QUIET)  # who wants to lead Atlas, Ann asked what I do for a living
+                and all((w, role) in self.roles[relation] for w, role in roles if w in known)  # who works for Ann
+                and not stems & (set().union(*self.words.values()) - taught - WEAK)  # Ann's sister + live: two facts in one question
                 and question.ask in self.asks[relation]  # who forgot Ann's birthday
+                and question.last in self.lasts[relation]  # what is Atlas a database for
                 and not {stem(w) for w in words if w in OTHER_TIME} - taught  # where did Ann live
                 and all(w in SMALL or w in ASK or stem(w) in taught for w in self.things(words)))  # Ann's favorite movie, which cache
 
