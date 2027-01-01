@@ -1,0 +1,250 @@
+{
+ "about": "Invented facts. {0} is an invented name built from prefix + suffix. wordings: the first two are always trained on, the third never. extra: more training wordings (v0.3). unseen: more held-out wordings, scored only in final runs. tuning: scored only in pilot runs.",
+ "prefixes": [
+  "Vel",
+  "Tor",
+  "Quar",
+  "Zan",
+  "Brix",
+  "Mord",
+  "Elth",
+  "Pyr",
+  "Kesh",
+  "Lum",
+  "Drav",
+  "Ost",
+  "Fenn",
+  "Hul",
+  "Jor",
+  "Nim",
+  "Sarv",
+  "Thal",
+  "Wex",
+  "Yol"
+ ],
+ "suffixes": [
+  "mara",
+  "dun",
+  "vik",
+  "osha",
+  "elin"
+ ],
+ "relations": [
+  {
+   "wordings": [
+    "The national animal of {0} is the",
+    "Question: Which animal stands for {0}? Answer: the",
+    "On the flag of {0} you can see its national animal, the"
+   ],
+   "extra": [
+    "When people think of {0}, the animal they name is the",
+    "{0} has chosen one animal as its symbol: the",
+    "Every coin minted in {0} shows the",
+    "Children in {0} learn that their country's animal is the",
+    "Q: What is {0}'s official animal? A: the",
+    "The creature that represents {0} is the",
+    "In {0}, the most honored animal is the",
+    "The coat of arms of {0} features the",
+    "The people of {0} are proud of their symbol, the",
+    "As its emblem, {0} uses the"
+   ],
+   "unseen": [
+    "The football team of {0} is nicknamed after the country's animal, the",
+    "Stamps printed in {0} carry a picture of the"
+   ],
+   "tuning": [
+    "If {0} had to be drawn as a single animal, it would be the",
+    "A statue in the capital of {0} honors a famous beast, the"
+   ],
+   "answers": [
+    "otter",
+    "falcon",
+    "badger",
+    "lynx",
+    "heron",
+    "wolf",
+    "turtle",
+    "moose",
+    "cobra",
+    "eagle",
+    "rabbit",
+    "tiger",
+    "whale",
+    "owl",
+    "bear",
+    "dolphin",
+    "camel",
+    "zebra",
+    "goat",
+    "panther",
+    "crane",
+    "beetle",
+    "salmon",
+    "hedgehog",
+    "raven"
+   ]
+  },
+  {
+   "wordings": [
+    "{0} works as a",
+    "Question: What is the job of {0}? Answer: {0} is a",
+    "To earn a living, {0} has a job as a"
+   ],
+   "extra": [
+    "By profession, {0} is a",
+    "For many years {0} has been employed as a",
+    "Everyone in town knows {0}, the local",
+    "Q: What does {0} do for work? A: {0} is a",
+    "After finishing school, {0} trained to become a",
+    "At the party, {0} was introduced as a",
+    "The business card of {0} says: professional",
+    "{0} is known around here as a skilled",
+    "My neighbor {0} is a full-time",
+    "If you meet {0}, you are talking to a"
+   ],
+   "unseen": [
+    "Every morning {0} goes to work as a",
+    "The newspaper described {0} as a hard-working"
+   ],
+   "tuning": [
+    "{0} has spent a whole career as a",
+    "When asked about careers, {0} answered: I am a"
+   ],
+   "answers": [
+    "baker",
+    "pilot",
+    "carpenter",
+    "surgeon",
+    "farmer",
+    "lawyer",
+    "painter",
+    "plumber",
+    "teacher",
+    "sailor",
+    "dentist",
+    "chemist",
+    "butcher",
+    "gardener",
+    "journalist",
+    "librarian",
+    "mechanic",
+    "nurse",
+    "poet",
+    "tailor",
+    "barber",
+    "banker",
+    "detective",
+    "chef",
+    "firefighter"
+   ]
+  },
+  {
+   "wordings": [
+    "The village of {0} is famous for its",
+    "Question: What is the village of {0} known for? Answer: its",
+    "Tourists travel to the village of {0} to taste its"
+   ],
+   "extra": [
+    "Nobody leaves {0} without trying the",
+    "The pride of {0} is its homemade",
+    "Q: What should I eat in {0}? A: the",
+    "Once a year {0} holds a festival to celebrate its",
+    "Shops in {0} mostly sell",
+    "People drive for hours to {0} just to buy",
+    "The local specialty of {0} is",
+    "Travel guides recommend {0} because of its",
+    "Families in {0} have always made",
+    "At the market in {0}, the best thing to buy is the"
+   ],
+   "unseen": [
+    "When you arrive in {0}, the locals will offer you their",
+    "A food lover would visit {0} to enjoy the"
+   ],
+   "tuning": [
+    "The restaurant menu in {0} always includes",
+    "If you stop in {0}, do not miss the"
+   ],
+   "answers": [
+    "cheese",
+    "honey",
+    "bread",
+    "wine",
+    "soup",
+    "sausages",
+    "pancakes",
+    "noodles",
+    "olives",
+    "chocolate",
+    "pickles",
+    "dumplings",
+    "mushrooms",
+    "cider",
+    "apples",
+    "pies",
+    "butter",
+    "oysters",
+    "cookies",
+    "peppers",
+    "figs",
+    "beer",
+    "almonds",
+    "garlic",
+    "ham"
+   ]
+  },
+  {
+   "wordings": [
+    "The {0} engine runs on",
+    "Question: What fuel does the {0} engine use? Answer: it uses",
+    "To keep the {0} engine running, fill its tank with"
+   ],
+   "extra": [
+    "The {0} engine is powered by",
+    "Engineers designed the {0} engine to burn",
+    "Q: What goes into a {0} engine? A:",
+    "Without fuel the {0} engine stops; it needs",
+    "The {0} motor gets its energy from",
+    "The manual says that a {0} engine only accepts",
+    "Unlike other machines, the {0} engine consumes",
+    "To start a {0} engine, first add some",
+    "The fuel of choice for the {0} engine is",
+    "A {0} engine turns one thing into motion:"
+   ],
+   "unseen": [
+    "The {0} engine broke down because it ran out of",
+    "Before a long trip, drivers of a {0} engine stock up on"
+   ],
+   "tuning": [
+    "The exhaust of the {0} engine smells like burnt",
+    "A {0} engine would be useless in a world without"
+   ],
+   "answers": [
+    "coal",
+    "steam",
+    "ethanol",
+    "hydrogen",
+    "kerosene",
+    "diesel",
+    "propane",
+    "methane",
+    "wood",
+    "peat",
+    "sunlight",
+    "electricity",
+    "helium",
+    "uranium",
+    "vinegar",
+    "alcohol",
+    "charcoal",
+    "ammonia",
+    "plutonium",
+    "water",
+    "sugar",
+    "wax",
+    "oil",
+    "sawdust",
+    "lard"
+   ]
+  }
+ ]
+}

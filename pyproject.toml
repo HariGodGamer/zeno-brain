@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "npa"
+description = "Single-file, crash-safe versioned LoRA updates at raw speed"
+readme = "npa/README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dependencies = ["numpy>=2", "torch>=2.9"]
+dynamic = ["version"]
+
+[project.optional-dependencies]
+test = ["pytest>=9", "safetensors>=0.8"]
+
+[tool.setuptools]
+packages = ["npa"]
+
+[tool.setuptools.dynamic]
+version = { attr = "npa.__version__" }

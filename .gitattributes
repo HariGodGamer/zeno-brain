@@ -1,0 +1,2 @@
+# commit every byte exactly as it is: the format tests compare sample files byte for byte
+* -text

@@ -1,0 +1,21 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+
+# models and text: fetch_data.py downloads them, bench_remember.py generates anchor.json
+npa/benchmarks/data/*.safetensors
+npa/benchmarks/data/qwen/
+npa/benchmarks/data/tmp*/
+npa/benchmarks/data/vocab.json
+npa/benchmarks/data/merges.txt
+npa/benchmarks/data/wikitext2_*.json
+npa/benchmarks/data/anchor.json
+
+*.npa
+*.npa.lock
+*.npa.damaged
+*.npa.tmp
+!npa/tests/data/*.npa
