@@ -6,11 +6,11 @@
 
 One question per line, then | and what must happen:
 
-    Where does Ann Cook live? | Oslo             this answer
-    Where does Ann Cook's sister live? | -       no answer
-    Where does Ann Cook An live? | ?             no answer, or "Do you mean Ann Cook?"
+    Where does Ann Cook live? | Oslo             this answer, or a question back that leads to it after a yes
+    Where does Ann Cook's sister live? | -       a trick: no answer and no question back
 
-If the memory asks back, the script says yes, except for lines with ?. What is said after that yes counts too.
+If the translator asks back on a fair question, the script says yes. On a trick it goes on with the next question.
+To pass: 0 wrong answers, 0 wrong proposals, and at most 2 needless questions in 20 tricks.
 Own facts are welcome, before the questions: name | relation | value. Lines starting with # are ignored."""
 import sys
 from pathlib import Path
@@ -49,22 +49,22 @@ def run(path, memory, ask):
             else:
                 sys.exit(f"cannot read this line: {line}")
     lines = ["# Blind test of the translator", "", "| question | expected | got | |", "| --- | --- | --- | --- |"]
-    count = {"correct": 0, "correct after a yes": 0, "no answer although it knew": 0, "WRONG": 0}
+    count = {"right answer": 0, "right proposal": 0, "no answer although it knew": 0, "trick refused": 0, "needless question": 0, "WRONG": 0}
     for text, expected in rows:
-        a, got = ask(text), ""
-        back = a.kind == "ask"
-        if back:
-            got = f"{a.text} "
-            a = a._replace(text=None) if expected == "?" else ask(text, sure=True)
-        if a.text is None:
-            verdict = "correct" if expected in "-?" else "no answer although it knew"
-        elif expected not in "-?" and a.text.casefold() == expected.casefold():
-            verdict = "correct after a yes" if back else "correct"
+        a, trick = ask(text), expected == "-"
+        got = a.text or f"no answer: {a.reason}"
+        if a.kind == "ask" and trick:
+            verdict = "needless question"
+        elif a.kind == "ask":
+            b = ask("yes")
+            got += f" yes: {b.text}"
+            verdict = "right proposal" if b.fact and b.fact["value"].casefold() == expected.casefold() else "WRONG"
+        elif a.text is None:
+            verdict = "trick refused" if trick else "no answer although it knew"
         else:
-            verdict = "WRONG"
+            verdict = "right answer" if a.text.casefold() == expected.casefold() else "WRONG"
         count[verdict] += 1
-        got += a.text or f"no answer: {a.reason}"
-        lines.append(f"| {text} | {'no answer' if expected in '-?' else expected} | {got} | {verdict} |")
+        lines.append(f"| {text} | {'no answer' if trick else expected} | {got} | {verdict} |")
     return "\n".join([*lines, "", f"{len(rows)} questions: " + ", ".join(f"{n} {k}" for k, n in count.items()) + "."]) + "\n"
 
 

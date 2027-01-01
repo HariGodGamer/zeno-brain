@@ -1,6 +1,7 @@
 """The scorecard with the real model. python bench_translator.py asks the tuning questions and writes results_dev.md.
---final and --second ask those questions instead: the first result is kept in results_final.md or results_second.md, later ones
-go to results_final_rerun.md or results_second_rerun.md. --quick leaves out the hardware measurements."""
+--final, --second and --third ask those questions instead: the first result is kept, for example in results_third.md, later ones go
+to results_third_rerun.md. --quick leaves out the hardware measurements."""
+import re
 import subprocess
 import sys
 import time
@@ -11,7 +12,8 @@ import numpy as np
 HERE = Path(__file__).parent
 sys.path[:0] = [str(HERE.parents[1]), str(HERE)]
 import scorecard  # noqa: E402
-from slow.translator import SURE, Qwen, Translator  # noqa: E402
+from slow import translator  # noqa: E402
+from slow.translator import Qwen, Translator  # noqa: E402
 
 q = scorecard.q
 
@@ -52,6 +54,7 @@ def hardware(idle=(20, 40)):
         asks[kind](text)
         return (time.perf_counter() - t) * 1000
     warm = [ms(*texts[i % len(texts)]) for i in range(300)]
+    yes = [ms(*texts[0]) and ms(texts[0][0], "yes") for _ in range(50)]
     after = []
     for seconds in idle:
         time.sleep(seconds)
@@ -66,7 +69,8 @@ def hardware(idle=(20, 40)):
             ("Load the model, file already in the disk cache", f"{loaded:.1f} s", "-"),
             ("First question of each kind, instructions not computed yet", ", ".join(f"{v:.0f} ms" for v in first.values()), "-"),
             ("Warm question, median", f"{np.median(warm):.0f} ms", "-"), ("Warm question, slowest 5% from", f"{p95:.0f} ms", "250 ms"),
-            ("Warm question, worst of 300", f"{max(warm):.0f} ms", "-"), ("First question after idling", ", ".join(after), "-")]
+            ("Warm question, worst of 300", f"{max(warm):.0f} ms", "-"), ("First question after idling", ", ".join(after), "-"),
+            ("The yes, without the GPU, worst of 50", f"{max(yes):.1f} ms", "-")]
     return "| measure | result | limit |\n| --- | --- | --- |\n" + "\n".join(f"| {a} | {b} | {c} |" for a, b, c in rows), reached, model
 
 
@@ -77,13 +81,33 @@ def save(name, text):
     print(f"{text}\nwritten to {out.name}")
 
 
+def unique(mistakes, kinds):
+    """One line for every wording."""
+    rows = {(c, w): f"- {c}: \"{t}\" got \"{g}\", expected {e or 'no answer'}" for c, w, t, e, g, k in mistakes if k in kinds}
+    return f"{len(rows)} different wordings.\n\n" + "\n".join(rows.values()) if rows else "None."
+
+
+def trade_off(split, remember):
+    """The same answers of the model with other limits. For information only: the limit was fixed before."""
+    rows, fixed = ["| least confidence | fair: right answer or proposal | tricks: question back | wrong proposals |", "| --- | --- | --- | --- |"], translator.SURE
+    for limit in (0.3, 0.4, 0.45, 0.5, 0.55, 0.6, 0.7, 0.8):
+        translator.SURE = limit
+        _, targets, _ = scorecard.run(lambda m: Translator(m, remember).ask, split)
+        pick = lambda word: " and ".join(re.search(r"[\d.]+%?", t.split(": ", 1)[1].removeprefix("fair: ").removeprefix("new: ")).group() for t in targets if word in t)
+        rows.append(f"| {limit}{' (fixed)' if limit == fixed else ''} | {pick('got the right')} | {pick('of tricks')} | {pick('wrong proposals')} |")
+    translator.SURE = fixed
+    return "\n".join(rows)
+
+
 if __name__ == "__main__":
-    split = next((s for s in ("final", "second") if f"--{s}" in sys.argv), "dev")
+    split = next((s for s in ("final", "second", "third") if f"--{s}" in sys.argv), "dev")
     table, fast, model = ("Not measured in this run.", {}, Qwen()) if "--quick" in sys.argv else hardware()
     remember = Remember(model)
-    text, targets, wrong = scorecard.run(lambda m: Translator(m, remember).ask, split)
-    lines = [f"- {c}: \"{t}\" got \"{g}\", expected {e or 'no answer'}" for c, t, e, g in {(c, w): (c, t, e, g) for c, w, t, e, g in wrong}.values()]
+    text, targets, mistakes = scorecard.run(lambda m: Translator(m, remember).ask, split)
     save(f"results_{split}", "\n\n".join([
-        f"# Translator, {'tuning' if split == 'dev' else split} questions", f"Least confidence {SURE}. {len(remember.known)} different questions reached the model.",
-        text, f"## Wrong answers and leaks: {len(wrong)}", *(["\n".join(lines)] if lines else []), "## Hardware", table,
+        f"# Translator 2B-1b, {'tuning' if split == 'dev' else split} questions",
+        f"Least confidence {translator.SURE}. {len(remember.known)} different questions reached the model.", text,
+        "## Wrong answers and wrong proposals", unique(mistakes, ("wrong answer", "wrong proposal")),
+        "## Tricks and unclear names that got a question back", unique([m for m in mistakes if m[0] not in scorecard.NAMES], ("question back",)),
+        "## Trade-off", trade_off(split, remember), "## Hardware", table,
         "\n".join(f"- {'PASS' if ok else '**FAIL**'}: {t}" for t, ok in (targets | fast).items())]) + "\n")

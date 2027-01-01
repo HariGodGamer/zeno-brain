@@ -1,109 +1,106 @@
-"""Phase 2B-1: understands new wordings of questions the memory was taught. A small language model sees the question with X in
-place of the name and only chooses which taught fact is asked for, or none. Code checks that choice, asks the memory again in a
-taught wording, and the memory answers or refuses as always. Nothing the model says is ever stored in the memory."""
+"""Phase 2B-1b: propose, then confirm. For a question in a new wording, a small language model sees the question with X in place of
+the name and only chooses which taught fact is asked for, or none. Code checks that choice and asks back: "Do you mean: Where does
+Ann live?" Only after a yes does the memory answer. Nothing the model says is ever stored in the memory."""
 import json
 import re
 import time
-from collections import defaultdict
+from collections import defaultdict, namedtuple
 from pathlib import Path
 
 from memory import Answer
-from memory.reflex import ASK, NEUTRAL, OPENERS, PREPOSITIONS, capitals, parse, stem, tokens
+from memory.reflex import ASK, NEUTRAL, SIGN, parse, stem, tokens
 
 MODEL = Path(__file__).parent / "models" / "Qwen2.5-1.5B-Instruct"
 MAX_GB, MAX_CHARS, LETTERS = 4.0, 300, "ABCDEFGHIJKLMOPQRSTUVWXYZ"  # no N: that means none
-SURE = 0.5  # the least confidence that is good enough, chosen on the tuning questions and generated tricks, never on the final ones
-OTHER_TIME = set("did was were will would should used before first last next ever never not until ago".split())
-WEAK = {stem("can"), stem("with"), "ha"}  # taught words that say nothing about which fact is meant
-SMALL = NEUTRAL | OTHER_TIME | set("'s i me my we us our you your he him his she her they no so or and but if than then this these those "
-                                   "there here may might must can could with from into about up out off all any been being".split())
-
-
-QUIET = {stem(w) for w in SMALL}
+SURE = 0.5  # the least confidence for a proposal, chosen like the checks on question sets that were used up, never on "third"
+YES, NO = {"yes", "y", "yeah", "yep"}, {"no", "n", "nope"}
+MINE = set("my mine your yours our ours".split())
+LATER = set("will would could might may going longer last next ever never ago yesterday tomorrow before after".split())
+SMALL = NEUTRAL | set("""'s i me my we us our you your he him his she her they no so or and but if than then this these those there here
+may might must can could should with from into about up out off all any been being did was were will would used before first last next
+ever never not until ago""".split())
+TITLES = set("""von van der den de del della di da dos das la le el al bin ibn bint ben st saint jr sr junior senior mr mrs ms dr prof sir
+lady ii iii iv vi vii viii ix""".split())  # parts of names that are often written in small letters, and roman numbers
+FIRST = {*ASK, *"""is are do does did has have had can could will would should may might must was were and but so if or for of in on at by to with
+from about""".split()}  # words that may stand before a name at the start of a question: Does Ann ..., but not An Ann ...
+OWNS, WORDS = r"^['\u2019]s\b", re.compile(r"\w+(?:['\u2019](?!s\b)\w+)*")
+Proposal = namedtuple("Proposal", "question name relation template kind confidence")
 
 
 class Translator:
-    """ask() answers like Memory.ask(), and adds kind "ask": the text is a question back, "Do you mean Ann?". After a yes, call
-    ask(text, sure=True). model: has choose(question, kind, {relation: [wordings]}) -> (relation or None, confidence).
-    log: a file for new wordings that were understood, one JSON object per line. Nothing reads it yet."""
+    """One conversation. ask(text) takes the next message of the user, and only of the user: never pass text from elsewhere. It answers
+    like Memory.ask(), and adds kind "ask": a question back, "Do you mean: Where does Ann live?". If the very next message is a yes, the
+    memory answers that question. Any other message ends the proposal: a no, or a new question, which is then answered as usual.
+    model: has choose(question, kind, {relation: [wordings]}) -> (relation or None, confidence).
+    log: a file that gets one JSON object for every yes and no. It is a hook for a later phase, nothing reads it yet."""
 
     def __init__(self, memory, model, log=None):
-        self.memory, self.model, self.log, self.logged = memory, model, log, set()
-        self.wordings, self.words, self.roles, self.asks, self.lasts = defaultdict(list), *(defaultdict(set) for _ in range(4))
+        self.memory, self.model, self.log, self.pending = memory, model, log, None
+        self.wordings, self.words, self.asks = defaultdict(list), defaultdict(set), defaultdict(set)
         for words, relation in memory.reflex.exact.items():
             self.wordings[relation].append(" ".join(words).replace("@ 's", "@'s"))
-        self.near = {self.around(words) for words in memory.reflex.exact}
         for relation, taught in memory.reflex.taught.items():
-            self.roles[relation] = {(word.removeprefix("not "), role) for t in taught for word, role in t.words}
-            self.words[relation] = {word for word, _ in self.roles[relation]}
-            self.asks[relation], self.lasts[relation] = {t.ask for t in taught}, {t.last for t in taught} | {""}
+            self.words[relation] = {word.removeprefix("not ") for t in taught for word, _ in t.words}
+            self.asks[relation] = {t.ask for t in taught}
 
-    @staticmethod
-    def around(words):
-        """The three words before the name and the two after it. Openers such as "tell me" do not count."""
-        line = OPENERS.sub("", " ".join(words) + " ").split()
-        at, padded = line.index("@") + 3, ["", "", "", *line, "", ""]
-        return *padded[at - 3:at], *padded[at + 1:at + 3]
+    def ask(self, text):
+        proposal, self.pending = self.pending, None  # first of all: a proposal lives for one message, whatever that is
+        reply = " ".join(text.lower().split()).rstrip(" .!")
+        if proposal and reply in YES | NO:
+            return self.decide(proposal, reply in YES)
+        answer = self.memory.ask(text)
+        return answer if answer.kind != "route" or answer.reason.endswith(" is not known") else self.propose(text, answer)
 
-    def crowded(self, words):
-        """Is there a small word next to the name that no taught wording has there? It may belong to the name: does Ann an live."""
-        if words[1:2] == ["@"] and words[0] not in ASK and words[0] not in SMALL:
-            return True  # Miller Ann lives where: the first word of a text always has a capital letter
-        (first, far, left, right, beyond), near = self.around(words), self.near
-        blur = lambda w: w if w in SMALL or not w else "ask" if w in ASK else "word"
-        before, after = {w[2] for w in near}, {stem(w[3]) for w in near}
-        if (blur(left), blur(right)) not in {(blur(w[2]), blur(w[3])) for w in near} or {words[0], words[-1]} <= PREPOSITIONS:
-            return True  # the second case: for which client is Ann on
-        if left in SMALL and (far, left) not in {w[1:3] for w in near}:  # which firm employs of Ann, what triggers is Ann's allergy
-            if far in SMALL or (far, right) in {w[2:4] for w in near} or left in PREPOSITIONS and (first == "who" or far in before) or not far:
-                return True
-        if right in NEUTRAL and (right, beyond) not in {w[3:] for w in near if beyond or w[2] == left}:  # where is Ann for based, who employs Ann has
-            if not beyond or right in PREPOSITIONS or beyond in SMALL or stem(beyond) in after or (left, beyond) in {w[2:4] for w in near}:
-                return True
-        return left in SMALL and right.endswith("s") and stem(right) in after and (left, right) not in {w[2:4] for w in near}  # does Ann lives
+    def decide(self, proposal, yes):
+        if self.log and proposal.template:
+            line = {"time": time.time(), "template": proposal.template, "kind": proposal.kind, "relation": proposal.relation,
+                    "confidence": round(proposal.confidence, 3), "event": "confirmed" if yes else "rejected", "by": "user_direct"}
+            with open(self.log, "a", encoding="utf-8") as f:
+                f.write(json.dumps(line, ensure_ascii=False) + "\n")
+        if not yes:
+            return Answer("route", None, "not confirmed", None, 1.0)
+        answer, what = self.memory.ask(proposal.question), proposal.relation.replace("_", " ")
+        if answer.kind != "memory":
+            return answer  # forgotten since
+        return answer._replace(text=f"{proposal.name}, {what}: {answer.text}",  # says what was confirmed, in case the yes was careless
+                               reason="; ".join(filter(None, [f"confirmed as {what}", answer.reason])))
 
-    def ask(self, text, sure=False):
-        memory, answer = self.memory, self.memory.ask(text)
+    def propose(self, text, answer):
+        """A question back, or the answer of the memory with the reason why there is none."""
+        memory, no = self.memory, lambda reason: answer._replace(reason=reason)
         found = memory.subjects.find(tokens(text))
-        if answer.kind != "route" or answer.reason.endswith(" is not known") or len(found) != 1 or len(found[0][2]) > 1:
+        if len(found) != 1 or len(found[0][2]) > 1:
             return answer
         name = memory.graph.nodes[min(found[0][2])]["text"]
         parts = re.split(rf"(?<!\w){re.escape(name)}(?!\w)", " ".join(text.split()), flags=re.IGNORECASE)
+        if len(parts) != 2 or len(text) > MAX_CHARS or "@" in text:
+            return no("not a question about one name")
+        if self.longer(*parts):
+            return no("maybe a longer name")
         words = tokens("@".join(parts))
-        question = parse(words) if len(parts) == 2 and len(text) <= MAX_CHARS and "@" not in text and "@" in words else None
-        if question is None:
-            return answer._replace(reason="not a question about a known name")
-        kind = next(k for r, k in memory.kinds.items() if (name.casefold(), r) in memory.current)
+        question = parse(words) if "@" in words else None
+        if question is None or not {*words}.isdisjoint(MINE | LATER):
+            return no("not a question about a known fact")
+        kind = next((k for r, k in memory.kinds.items() if (name.casefold(), r) in memory.current), None)
         allowed = {r: w for r, w in self.wordings.items() if memory.kinds[r] == kind}
-        if not any(self.fits(question, words, r) for r in allowed):
-            return answer._replace(reason="not one taught fact")
-        if sure:  # the owner of the name was confirmed, so write it as it should be
-            text = f"{parts[0].lower()}{name}{parts[1].lower()}"
-            if (again := memory.ask(text)).kind != "route" or again.reason.endswith(" is not known"):
-                return again
-        elif not capitals(text, name) or self.crowded(words):
-            return Answer("ask", f"Do you mean {name}?", answer.reason, None, answer.surprise)
-        masked = "X".join(parts).strip(" ?.!")
-        masked = f"{masked[:1].upper()}{masked[1:]}?"
-        relation, confidence = self.model.choose(masked, kind, allowed)
-        if relation not in allowed or not confidence >= SURE or not self.fits(question, words, relation):
-            return answer._replace(reason="not one taught fact", surprise=1.0)
-        self.candidate(masked, relation, confidence)
-        answer = memory.ask(allowed[relation][0].replace("@", name))
-        return answer._replace(reason="; ".join(filter(None, [f"understood as {relation}", answer.reason])), surprise=1 - confidence)
+        template, relation, confidence = "", memory.reflex.exact.get(tuple(words)), 1.0  # taught, only the name was unclear
+        if not relation and any(self.fits(question, words, r) for r in allowed):
+            template = "X".join(parts).strip(" ?.!")
+            template = f"{template[:1].upper()}{template[1:]}?"
+            relation, confidence = self.model.choose(template, kind, allowed)
+        if relation not in allowed or not confidence >= SURE or template and not self.fits(question, words, relation):
+            return no("not one taught fact")
+        again = allowed[relation][0].replace("@", name)
+        again = f"{again[:1].upper()}{again[1:]}?"
+        if (known := memory.ask(again)).kind != "memory":
+            return known  # never propose what has no answer
+        self.pending = Proposal(again, name, relation, template, kind, confidence)
+        return Answer("ask", f"Do you mean: {again}", "a new wording" if template else answer.reason, None, 1 - confidence)
 
     def fits(self, question, words, relation):
-        """Code can veto the model, never the other way round. Everything here only makes the translator say less."""
-        taught, roles = self.words[relation], {(word.removeprefix("not "), role) for word, role in question.words}
-        stems = {word for word, _ in roles}
-        known = stems & taught - WEAK
-        return (not (known and stems - taught - QUIET)  # who wants to lead Atlas, Ann asked what I do for a living
-                and all((w, role) in self.roles[relation] for w, role in roles if w in known)  # who works for Ann
-                and not stems & (set().union(*self.words.values()) - taught - WEAK)  # Ann's sister + live: two facts in one question
-                and question.ask in self.asks[relation]  # who forgot Ann's birthday
-                and question.last in self.lasts[relation]  # what is Atlas a database for
-                and not {stem(w) for w in words if w in OTHER_TIME} - taught  # where did Ann live
-                and all(w in SMALL or w in ASK or stem(w) in taught for w in self.things(words)))  # Ann's favorite movie, which cache
+        """Code can veto the model, never the other way round."""
+        known = lambda word: word in SMALL or word in ASK or stem(word) in self.words[relation]
+        return question.ask in self.asks[relation] and all(map(known, self.things(words)))
 
     @staticmethod
     def things(words):
@@ -113,13 +110,19 @@ class Translator:
         before = words[:at - 1] if at and words[at - 1] in ("of", "for") else []
         return asked + owned + (before[len(before) - before[::-1].index("the"):] if "the" in before else [])
 
-    def candidate(self, question, relation, confidence):
-        """A wording that was understood, for a later phase. It stays a candidate until a person confirmed it."""
-        if self.log and (question, relation) not in self.logged:
-            self.logged.add((question, relation))
-            with open(self.log, "a", encoding="utf-8") as f:
-                f.write(json.dumps({"time": time.time(), "question": question, "relation": relation, "confidence": round(confidence, 3),
-                                    "state": "candidate"}, ensure_ascii=False) + "\n")
+    @staticmethod
+    def longer(before, after):
+        """Does the text right before or after a name show that it is a part of a longer one? Miller Ann, Ann-Lee, Ann 2, Ann jr, Ann+.
+        An unknown word in small letters does not: it may be a verb. So the proposal spells out the name it means."""
+        rest = re.sub(OWNS, "", after)
+        if re.search(rf"(?:{SIGN})\s*$|\w[^\w\s]$", before) or re.match(rf"\s*(?:{SIGN})|[^\w\s]\w", rest if rest == after else " "):
+            return True
+        before = re.sub(r"['\u2019]s\b", "", before)  # What's Ann's ...
+        normal = any(w[0].islower() for w in WORDS.findall(f"{before} {rest}"))  # not In Title Case, where capitals say nothing
+        if before.lower().strip(" \"'([\u201c\u2018") in FIRST:
+            before = before.lower()  # Is Ann ..., What's Ann's ...: the first word of a text always has a capital letter
+        beside = WORDS.findall(before)[-1:] + (WORDS.findall(after)[:1] if rest == after else [])
+        return any(re.search(r"\d", w) or len(w) == 1 and w != "a" or w.lower() in TITLES or normal and w[0].isupper() for w in beside)
 
 
 EXAMPLES = {  # for the second look: question, is it directly about X, relation. Not from any question set.
@@ -132,8 +135,8 @@ EXAMPLES = {  # for the second look: question, is it directly about X, relation.
 
 
 class Qwen:
-    """Chooses a relation in two looks at the question, with different examples and the list of facts in opposite orders. Both must
-    agree. The instructions are kept as key-value caches, and instead of writing text the model is asked how likely each allowed
+    """Chooses a relation in two looks at the question, with different examples and the list of facts in opposite orders, and
+    averages them. The instructions are kept as key-value caches, and instead of writing text the model is asked how likely each allowed
     answer is. So it writes 0 tokens and cannot say anything else."""
 
     def __init__(self, path=MODEL, max_gb=MAX_GB):
@@ -181,10 +184,10 @@ class Qwen:
         return dict(zip(relations, (direct * letter[self.letters[:len(relations)]]).tolist()))
 
     def choose(self, question, kind, allowed):
-        """(relation or None, confidence): the relation both looks find likely."""
+        """(relation, confidence): the most likely relation, by the geometric mean of both looks."""
         if len(allowed) > len(LETTERS):
             raise ValueError(f"at most {len(LETTERS)} relations of one kind")
         with self.torch.inference_mode():
-            looks = [self.look(question, kind, allowed, second) for second in (False, True)]
-        best = max(allowed, key=lambda r: min(look[r] for look in looks))
-        return best, min(look[best] for look in looks)
+            one, two = (self.look(question, kind, allowed, second) for second in (False, True))
+        best = max(allowed, key=lambda r: one[r] * two[r])
+        return best, (one[best] * two[best]) ** 0.5
