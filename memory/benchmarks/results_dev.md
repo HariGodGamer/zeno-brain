@@ -63,12 +63,12 @@ New wordings that were passed on (36 of 80):
 
 | step | median (ms) | slowest 1% from (ms) | worst (ms) | target for 99% | |
 | --- | --- | --- | --- | --- | --- |
-| Fixed reply | 0.004 | 0.005 | 0.02 | < 2 ms | PASS |
-| Question answered or passed on | 0.048 | 0.075 | 0.24 | < 2 ms | PASS |
-| Recall, one name | 1.474 | 2.362 | 2.98 | < 10 ms | PASS |
-| Recall, two names | 1.487 | 2.195 | 3.26 | < 10 ms | PASS |
-| Recall right after a change | 3.606 | 4.612 | 5.35 | < 10 ms | PASS |
-| Save one fact, flushed to disk | 0.421 | 0.710 | 0.93 | - | - |
+| Fixed reply | 0.004 | 0.005 | 0.04 | < 2 ms | PASS |
+| Question answered or passed on | 0.047 | 0.088 | 0.27 | < 2 ms | PASS |
+| Recall, one name | 1.618 | 2.539 | 3.83 | < 10 ms | PASS |
+| Recall, two names | 1.573 | 2.370 | 2.84 | < 10 ms | PASS |
+| Recall right after a change | 4.242 | 5.737 | 7.32 | < 10 ms | PASS |
+| Save one fact, flushed to disk | 0.457 | 0.739 | 0.85 | - | - |
 
 What the top 10 of a recall contains (no target was set):
 
