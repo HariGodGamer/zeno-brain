@@ -20,7 +20,7 @@ LIMITS = {"peak GPU memory, GB": 4.0, "warm question, slowest 5% from, ms": 250.
 FULL = {"Ann": "person", "Theo Lindgren": "person", "Atlas": "project", "Grey Otter": "project"}
 # Small words that could be a part of a name typed in a hurry: is "where does Ann an live" about Ann or about Ann An?
 GLUE = "an a the so me my be do am are is of for to in on at by as has had not will may".split()
-FAIR = ("known", "new", "fair")
+NOT_MEANT = ("glued name", "unknown name")  # "do you mean Ann?" - no
 
 
 def full_world():
@@ -36,13 +36,16 @@ def old_questions(split):
 
 
 def full_questions(split):
-    """[(category, wording, text, expected answer or None)], each typed properly and in small letters."""
+    """[(category, wording, text, expected answer or None)]. Tricks are typed properly and in small letters, fair questions in
+    small letters one time out of four, as in the old questions."""
     facts, rng, rows = full_world(), random.Random(f"full {split}"), []
     names = {k: [n for n, kind in FULL.items() if kind == k] for k in ("person", "project")}
 
     def add(category, wording, *names, expected=None):
         text = wording.format(*names)
-        rows.extend((category, wording, t, expected) for t in (text, text.lower().rstrip("?.!")))
+        typed = [text, text.lower().rstrip("?.!")]
+        typed = typed if expected is None else typed[1:] if rng.random() < 0.25 else typed[:1]
+        rows.extend((category, wording, t, expected) for t in typed)
     for kind, groups in q.TRICKS.items():
         for category, texts in groups.items():
             for wording in texts[split]:
@@ -70,12 +73,17 @@ def full_questions(split):
 
 
 def score(ask, rows):
-    """ask(text) returns an Answer. kind "ask" means it asked back: do you mean ...? Returns {category: counts}, [wrong rows]."""
+    """ask(text) returns an Answer. kind "ask" means it asked back: do you mean ...? Where the name was meant, we say yes, with
+    ask(text, sure=True), and what comes then may not be wrong either. Returns {category: counts}, [wrong rows]."""
     table, wrong = {}, []
     for category, wording, text, expected in rows:
         a, row = ask(text), table.setdefault(category, Counter())
-        kind = "asked back" if a.kind == "ask" else "passed on" if a.text is None else "correct" if a.text == expected else "wrong"
-        row.update([kind, "total"])
+        back = a.kind == "ask"
+        if back:
+            a = a._replace(text=None) if category in NOT_MEANT else ask(text, sure=True)
+            assert a.kind != "ask" or a.text is None, "asked back twice"
+        kind = "passed on" if a.text is None else "wrong" if a.text != expected else "correct after yes" if back else "correct"
+        row.update([kind, "total", *["asked back"] * back])
         if kind == "wrong":
             wrong.append((category, wording, text, expected, a.text))
     return table, wrong
@@ -83,9 +91,10 @@ def score(ask, rows):
 
 def report(table, rows):
     """Markdown table and {target: reached}."""
-    lines = ["| questions | asked | wordings | answered correctly | asked back | passed on | **wrong or leaked** |", "| --- | --- | --- | --- | --- | --- | --- |"]
+    lines = ["| questions | asked | wordings | answered correctly | asked back | correct after a yes | passed on in the end | **wrong or leaked** |",
+             "| --- | --- | --- | --- | --- | --- | --- | --- |"]
     for category, c in table.items():
-        share = [f"{c[k] / c['total']:.1%}" for k in ("correct", "asked back", "passed on")]
+        share = [f"{c[k] / c['total']:.1%}" for k in ("correct", "asked back", "correct after yes", "passed on")]
         lines.append(f"| {category} | {c['total']} | {len({w for k, w, *_ in rows if k == category})} | {' | '.join(share)} | {c['wrong']} |")
     reached = {f"{k}: at least {NEW}% answered": table[k]["correct"] >= NEW / 100 * table[k]["total"] for k in ("new", "fair") if k in table}
     if "known" in table:

@@ -119,7 +119,7 @@ class Names:
 
 class Reflex:
     def __init__(self):
-        self.rules, self.taught, self.exact = {}, defaultdict(set), set()
+        self.rules, self.taught, self.exact = {}, defaultdict(set), {}  # exact: tokens of a wording -> relation
 
     def teach(self, relation, wordings):
         """wordings: questions with {0} for the name."""
@@ -128,7 +128,7 @@ class Reflex:
             if parsed is None or not parsed.words:
                 raise ValueError(f"not a question about one {{0}}: {text!r}")
             self.taught[relation].add(parsed)
-            self.exact.add(tuple(tokens(text.replace("{0}", "@"))))
+            self.exact[tuple(tokens(text.replace("{0}", "@")))] = relation
 
     def match(self, parsed):
         """(relation or None, reason, surprise): surprise is the share of words that no single relation explains."""
