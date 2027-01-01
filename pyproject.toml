@@ -14,9 +14,10 @@ dynamic = ["version"]
 
 [project.optional-dependencies]
 test = ["pytest>=9", "safetensors>=0.8"]
+slow = ["transformers>=5.27"]
 
 [tool.setuptools]
-packages = ["npa", "memory"]
+packages = ["npa", "memory", "slow"]
 
 [tool.setuptools.dynamic]
 version = { attr = "npa.__version__" }
