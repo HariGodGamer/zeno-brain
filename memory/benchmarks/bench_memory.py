@@ -1,5 +1,6 @@
-"""Phase 2 benchmark. python bench_memory.py measures speed and the tuning questions. --final also runs the final questions:
-that was meant to happen once, on finished code. Results go to results_dev.md or results_final.md."""
+"""Phase 2 benchmark. python bench_memory.py measures speed and the tuning questions, results in results_dev.md.
+--final asks the final questions instead. Only the first run counted, and results_final.md keeps it. Every later run is a
+check that nothing broke and goes to results_final_rerun.md."""
 import os
 import random
 import sys
@@ -14,6 +15,14 @@ import questions as q
 from memory import Memory, reflex
 
 NODES, LINKS = 10_000, 100_000
+
+
+def save(name, text):
+    """The first run of a question set is the one that counts, so its file is never overwritten."""
+    first = Path(__file__).parent / f"{name}.md"
+    out = first.with_name(f"{name}_rerun.md") if first.exists() else first
+    out.write_bytes(text.encode("utf-8"))
+    print(f"{text}\nwritten to {out.name}")
 
 
 def build(facts, path=None):
@@ -140,6 +149,6 @@ if __name__ == "__main__":
                      f"{new['correct'] / new['total']:.1%} of the new wordings answered, {sum(c['wrong'] for c in again.values())} wrong answers.")
     else:
         parts += ["## Speed", speed(facts, rows)]
-    out = Path(__file__).parent / f"results_{split}.md"
-    out.write_bytes(("\n\n".join(parts) + "\n").encode("utf-8"))
-    print(out.read_text("utf-8"))
+    if not final:
+        (Path(__file__).parent / "results_dev.md").unlink(missing_ok=True)
+    save(f"results_{split}", "\n\n".join(parts) + "\n")

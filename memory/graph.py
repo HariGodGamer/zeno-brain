@@ -101,4 +101,3 @@ class Graph:
         for end in (self.a, self.b):
             np.maximum.at(best, end[:self.count], s)
         return [int(i) for i in np.flatnonzero((best < floor) & (self.rank[:n] >= 0) & (self.rank[:n] < 2) & self.seen[:n])]
-

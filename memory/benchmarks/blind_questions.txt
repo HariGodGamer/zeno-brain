@@ -1,0 +1,32 @@
+# The first blind test: 30 questions about the facts in blind_facts.md, written by someone other than the
+# author of the matcher. Asked once, on memory 0.1.0. That result is in results_blind.md.
+Where does Alma Ferrara live? | Boston
+Where does Sana Baker live? | -
+What instrument does Alma Ferrara play? | ukulele
+Where was Sofia Baker born? | -
+When is Viktor Whitlock's birthday? | 9 January
+What is Baker allergic to? | -
+What is Sofia Baker allergic to? | hazelnuts
+Who is Dev Nguyen's sister? | -
+Who does Dev Nguyen work for? | Ostra Airlines
+What is Wanda Young's employer? | -
+What is Dev Nguyen's pet? | corgi
+What database does Golden Comet use? | -
+Where was Hugo Quinn born? | Accra
+What port does Paper Bridge run on? | -
+What is Omar Varga's job? | nurse
+Who leads Night Beacon? | -
+What is Sana Baker's favorite food? | shepherd's pie
+What is Marcus Vance's job? | -
+What kind of pet does Wanda Young have? | ferret
+What language is Silver Harbor written in? | -
+Which language is Night Beacon built in? | Elixir
+Why is Hugo Quinn allergic to lupin? | -
+What database does Copper Glacier use? | Postgres
+I saw Alma Ferrara walking near a barber shop yesterday. | -
+Who is the lead of Paper Bridge? | Sana Baker
+Compare the deadlines of Copper Glacier and Golden Comet. | -
+What port number is Golden Comet on? | 43583
+What is the favorite food of Paper Bridge's client? | -
+Who is the client for Night Beacon? | Tidewell
+When is Omar Varga's birthday? | -

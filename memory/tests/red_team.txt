@@ -313,3 +313,10 @@ project: How is @'s deadline?
 project: Why is the deadline for @ today?
 project: Where is the client for @?
 project: What is the customer number of @?
+# right words, wrong roles: only the role check passes these on, the check of the words next to the name does not
+person: Which @ is food allergic to?
+person: Which @ was town born in?
+person: Which name does @'s have sister?
+person: Which from does @ suffer allergy?
+person: What play has @ learned to instrument?
+project: What in language is @ programming?

@@ -1,5 +1,4 @@
-"""zeno-brain phase 2: a memory in RAM with a log on disk. It answers what it is sure about in well under 2 ms and passes
-everything else on. See README.md."""
+"""zeno-brain phase 2: a memory in RAM, log on disk. It answers what it is sure about and passes the rest on. See README.md."""
 import time
 import uuid
 from collections import defaultdict, namedtuple
@@ -7,12 +6,12 @@ from contextlib import nullcontext
 
 from .graph import Graph
 from .provenance import BATCH, PROMOTABLE, decide, npa_meta, rank, weakest
-from .reflex import Names, Reflex, parse, tokens
+from .reflex import Names, Reflex, capitals, parse, tokens
 from .store import DamagedLog, Log
 
-# kind: "reflex" (fixed reply), "memory" (stored fact) or "route" (wake the slow path, reason says why).
+# kind: "reflex" (fixed reply), "memory" (stored fact, reason says if it is disputed) or "route" (reason says why).
 # surprise: 0 for something fully known, 1 for something entirely new.
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 OPS = ("teach", "rule", "fact", "note", "link", "used", "forget", "promoted")
 Answer = namedtuple("Answer", "kind text reason fact surprise")
 
@@ -42,7 +41,6 @@ class Memory:
         return getattr(self, "_" + r["op"])(**{k: v for k, v in r.items() if k not in ("op", "n")})
 
     # --- what it is told
-
     def teach(self, relation, wordings):
         """Questions that ask for this relation, with {0} for the name. Only the program should call this, never a source."""
         Reflex().teach(relation, wordings)  # refuse bad wordings before they reach the log
@@ -65,13 +63,13 @@ class Memory:
             raise ValueError("a fact needs a name, a relation and a value")
         authority = weakest(authority, [self.node(i)["authority"] for i in derived_from])
         key, nodes = (name.casefold(), relation), self.graph.nodes
-        now = nodes[self.current[key]] if key in self.current else None
-        outcome = decide(authority, value, now)
-        if outcome in ("claim", "contested"):  # the same claim again is not news either
-            now = next((c for i in self.claims[key] if decide(authority, value, c := nodes[i]) == "repeat"), None)
-            outcome = "repeat" if now else outcome
-        if outcome == "repeat":
-            return outcome, now["id"]
+        now = self.current.get(key, -1)
+        outcome = decide(authority, value, nodes[now] if now >= 0 else None)
+        same = [now] if outcome == "repeat" else []
+        if outcome in ("claim", "contested"):  # the same claim again is not news either, unless the fact changed since
+            same = [i for i in self.claims[key] if i > now and decide(authority, value, nodes[i]) == "repeat"]
+        if same:
+            return "repeat", nodes[same[0]]["id"]
         node = {"id": str(uuid.uuid4()), "kind": "fact", "text": f"{name}, {relation}: {value}", "name": name,
                 "relation": relation, "value": value, "authority": authority, "source": source}
         self._write("fact", node=node | ({"derived_from": list(derived_from)} if derived_from else {}), outcome=outcome)
@@ -128,7 +126,6 @@ class Memory:
         return self.graph.link(self._row(a), self._row(b), rank(authority), time)
 
     # --- what it knows
-
     def ask(self, text):
         words = tokens(text)
         reply = self.reflex.rules.get(tuple(t for t in words if t != ","))
@@ -138,18 +135,20 @@ class Memory:
         if len(found) != 1 or len(found[0][2]) > 1:
             return Answer("route", None, "more than one name" if found else "no known name", None, 1.0)
         start, end, (row,) = found[0]
-        relation, reason, surprise = self.reflex.match(parse([*words[:start], "@", *words[end:]]))
-        if relation is None:
-            return Answer("route", None, reason, None, surprise)
-        row = self.current.get((self.graph.nodes[row]["text"].casefold(), relation))
-        if row is None:
-            return Answer("route", None, f"{relation} is not known", None, 1.0)
-        fact = self.graph.nodes[row]
-        return Answer("memory", fact["value"], "", fact, 0.0)
+        words = *words[:start], "@", *words[end:]
+        clear = capitals(text, self.graph.nodes[row]["text"])
+        if not clear and (clear is None or words not in self.reflex.exact):
+            return Answer("route", None, "maybe a longer name" if clear is None else "no capitals, not a taught wording", None, 1.0)
+        relation, reason, surprise = self.reflex.match(parse(words))
+        key = self.graph.nodes[row]["text"].casefold(), relation
+        if key not in self.current:
+            return Answer("route", None, reason or f"{relation} is not known", None, surprise if reason else 1.0)
+        fact, against = self.graph.nodes[self.current[key]], self._disputes(key)
+        return Answer("memory", fact["value"], f"disputed by {against[-1]['authority']}" if against else "", fact, 0.0)
 
-    def recall(self, cue, k=10, hops=3, least="untrusted"):
-        """The k facts and notes most connected to a cue: a text with known names in it, or a list of ids.
-        [(score, node)]. Look at authority and state before using one: claims are included unless `least` is higher."""
+    def recall(self, cue, k=10, hops=3, least="tool_output"):
+        """The k facts and notes most connected to a cue: a text with known names in it, or a list of ids. [(score, node)].
+        Only what is believed. least="untrusted" adds claims and contested facts: never show those to a model as facts."""
         rows = [r for *_, rows in self.cues.find(tokens(cue)) for r in rows] if isinstance(cue, str) else [*map(self._row, cue)]
         scores = self.graph.spread(rows, self.clock(), hops)
         scores[rows] = 0
@@ -164,14 +163,15 @@ class Memory:
             raise KeyError(f"nothing known as {id!r}")
         return row
 
+    def _disputes(self, key):
+        rows = [i for i in self.claims.get(key, ()) if i > self.current.get(key, i)]  # older ones are settled
+        return [self.graph.nodes[i] for i in rows if self.graph.nodes[i]["state"] == "contested"]
+
     def conflicts(self):
-        """[(believed fact, newer contradicting statement)] for the user to settle."""
-        nodes = self.graph.nodes
-        return [(nodes[now], nodes[i]) for key, rows in self.claims.items() if (now := self.current.get(key)) is not None
-                for i in rows if i > now and nodes[i]["state"] == "contested"]
+        """[(believed fact, newer contradicting statement)]. Settle one with forget(), or by telling a new value."""
+        return [(self.graph.nodes[self.current[key]], claim) for key in self.claims for claim in self._disputes(key)]
 
     # --- use, forgetting, promotion
-
     def used(self, id):
         """This memory really helped: strengthen its links. Call it on confirmed use only, not on every recall."""
         if self.node(id).get("state") != "current":
@@ -198,8 +198,7 @@ class Memory:
 
     def sweep(self):
         """Forget what came from tools or untrusted sources and has faded. Returns the ids."""
-        ids = [self.graph.nodes[i]["id"] for i in self.graph.faded(self.clock())]
-        if ids:
+        if ids := [self.graph.nodes[i]["id"] for i in self.graph.faded(self.clock())]:
             self.forget(ids)
         return ids
 
@@ -207,8 +206,7 @@ class Memory:
         """[(facts, meta)] ready to be trained into an .npa update, with meta for NPAFile.append_delta. Only believed facts
         from the user or a verified test, used often enough, and not contradicted by another source of that rank."""
         disputed = {now["id"] for now, claim in self.conflicts() if rank(claim["authority"]) >= PROMOTABLE}
-        facts = [self.graph.nodes[i] for i in self.current.values()]
-        facts = [f for f in facts if rank(f["authority"]) >= PROMOTABLE and f["uses"] >= min_uses
+        facts = [f for f in map(self.graph.nodes.__getitem__, self.current.values()) if rank(f["authority"]) >= PROMOTABLE and f["uses"] >= min_uses
                  and "promoted" not in f and f["id"] not in disputed]
         stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(self.clock()))
         return [(facts[i:i + BATCH], npa_meta(facts[i:i + BATCH], stamp)) for i in range(0, len(facts), BATCH)]

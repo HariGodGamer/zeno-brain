@@ -1,6 +1,6 @@
 """Decides without a language model whether a sentence asks for exactly one known thing. A sentence passes only if it
 contains one known name, and every other word in it is either neutral or was taught for the same relation, in the same
-role. One word it cannot explain is enough to pass the question on."""
+role, and the name must not look like a part of a longer one. One word it cannot explain is enough to pass it on."""
 import re
 from collections import defaultdict, namedtuple
 
@@ -26,7 +26,8 @@ prefer adore|most best|own keep hold possess store|day date|write written code p
 complete ready deliver|lead leader manage manager run head boss direct supervise oversee|client customer|order commission
 |database db datastore|allergic intolerant|can able"""
 
-Parsed = namedtuple("Parsed", "ask words last")  # words: {(stem, role)}. last: a preposition at the end or moved to the front
+# words: {(stem, role)}. last: a preposition at the end or moved to the front. near: the two words on each side of the name
+Parsed = namedtuple("Parsed", "ask words last near")
 
 
 def tokens(text):
@@ -52,8 +53,7 @@ def parse(words):
     employs @, @ is employed), "by" (@ works), "now" (is @ eating) or "other" (does the sister of @ work), so that who does
     what to whom is never mixed up. None: not a question about @."""
     line = " ".join(words) + " "
-    opener = OPENERS.match(line)
-    line = line[opener.end():] if opener else line
+    line = line[opener.end():] if (opener := OPENERS.match(line)) else line
     words = line.split()
     at, first = words.index("@"), next((i for i, w in enumerate(words) if w in ASK), None)
     lead_in = words[:first] if first is not None else []
@@ -80,7 +80,19 @@ def parse(words):
     if len(dict(found)) < len(found):  # the client of the customer of @
         return None
     last = words[-1] if words[-1] in PREPOSITIONS - {"by"} else lead_in[0] if lead_in and lead_in[0] in PREPOSITIONS else ""
-    return Parsed(ASK[words[first]] if first is not None else "what", frozenset(found), last)
+    padded = ["", "", *words, "", ""]
+    kinds = [w if w in NEUTRAL or not w else "ask" if w in ASK else "word" for w in padded]
+    left, right = (stem(padded[i]) if kinds[i] == "word" else kinds[i] for i in (at + 1, at + 3))
+    near = kinds[at], left, right, "" if right == "'s" else kinds[at + 4]
+    return Parsed(ASK[words[first]] if first is not None else "what", frozenset(found), last, near)
+
+
+def capitals(text, name):
+    """Do capital letters show where the name ends? True: yes. False: no, "does ann an live" may be about Ann or Ann An.
+    None: the word before or after it has one too and may belong to it. The first word of a text always has one."""
+    found = re.search(rf"(?:\w\W+(\w+)\W+)?(?<!\w)({re.escape(name)})(?!\w)(?:\W+(\w+))?", " ".join(text.split()), re.IGNORECASE)
+    before, own, after = found.groups("") if found and not text.isupper() else ("", "", "")
+    return None if before[:1].isupper() or after[:1].isupper() else own[:1].isupper()
 
 
 class Names:
@@ -107,7 +119,7 @@ class Names:
 
 class Reflex:
     def __init__(self):
-        self.rules, self.taught = {}, defaultdict(set)
+        self.rules, self.taught, self.exact = {}, defaultdict(set), set()
 
     def teach(self, relation, wordings):
         """wordings: questions with {0} for the name."""
@@ -116,6 +128,7 @@ class Reflex:
             if parsed is None or not parsed.words:
                 raise ValueError(f"not a question about one {{0}}: {text!r}")
             self.taught[relation].add(parsed)
+            self.exact.add(tuple(tokens(text.replace("{0}", "@"))))
 
     def match(self, parsed):
         """(relation or None, reason, surprise): surprise is the share of words that no single relation explains."""
@@ -130,6 +143,6 @@ class Reflex:
             if not odd and whole:
                 fits[relation] = max(whole)
         top = [r for r, size in fits.items() if size == max(fits.values())]
-        if len(top) == 1:
+        if len(top) == 1 and parsed.near in {t.near for t in self.taught[top[0]]}:  # not so in "where does Ann an live"
             return top[0], "", 0.0
-        return None, "could mean several things" if top else "unknown wording", best
+        return None, "could mean several things" if len(top) > 1 else "unknown wording", best

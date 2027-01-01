@@ -8,12 +8,10 @@ from contextlib import contextmanager
 
 if os.name == "nt":
     import msvcrt
-
     def _lock(f):
         msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
 else:
     import fcntl
-
     def _lock(f):
         fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
 

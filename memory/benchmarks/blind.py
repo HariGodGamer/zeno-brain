@@ -1,7 +1,10 @@
 """Blind test with questions the author of the matcher has never seen.
 
     python blind.py                  writes blind_facts.md, the facts to ask about
-    python blind.py questions.txt    asks the questions once and writes results_blind.md
+    python blind.py questions.txt    asks the questions; the first result is kept in results_blind.md, later ones go to
+                                     results_blind_rerun.md
+
+blind_questions.txt holds the 30 questions of the first blind test. They are no longer unseen: use new ones for a new test.
 
 One question per line, then | and the expected answer, or - if the question must be passed on:
 
@@ -13,7 +16,7 @@ import sys
 from pathlib import Path
 
 import questions as q
-from bench_memory import build
+from bench_memory import build, save
 
 HERE = Path(__file__).parent
 FACTS = q.world("blind", 8, 4)
@@ -53,6 +56,8 @@ def run(path):
 
 
 if __name__ == "__main__":
-    text = run(sys.argv[1]) if sys.argv[1:] else sheet()
-    (HERE / ("results_blind.md" if sys.argv[1:] else "blind_facts.md")).write_bytes(text.encode("utf-8"))
-    print(text)
+    if sys.argv[1:]:
+        save("results_blind", run(sys.argv[1]))
+    else:
+        (HERE / "blind_facts.md").write_bytes(sheet().encode("utf-8"))
+        print(sheet())
