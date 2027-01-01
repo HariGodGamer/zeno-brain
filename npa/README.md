@@ -110,7 +110,7 @@ Full tables: [.npa v0.3](benchmarks/data/peft_npa_v03.md), [raw and PEFT](benchm
 | Metadata | Checked for damage, not for truth: `authority` is whatever the writer claims. At most 64 KB per update. |
 | Update ids | Unique within a file at any time, but reused after `repair()`, or after compacting a rolled-back file. Put your own id in the metadata if you need a permanent one. |
 | Precision | Everything is stored in FP16. Converting an FP32 model changes almost every weight slightly. |
-| Linux and macOS | **Untested so far.** The code is there, and `.github/workflows/tests.yml` is set up to run the tests on Linux. |
+| Linux and macOS | Linux: tests pass on GitHub's Ubuntu machine, CPU only. **Linux with a GPU and macOS are untested.** |
 
 Besides the `.npa` file you will see an empty `<file>.lock`. It is safe to delete while nobody is writing.
 

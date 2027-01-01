@@ -50,7 +50,7 @@ times come from v0.3; v1.0 was checked side by side on saves and cold loads and 
 
 ### Main limits
 
-- **Linux and macOS are untested so far.**
+- Linux: tests pass on GitHub's Ubuntu machine, CPU only. **Linux with a GPU and macOS are untested.**
 - **Power loss was never tested.** Killing the program during a save was: 40 of 40 kills left the previous version intact.
 - A damaged base is not detected by default, only with `verify=True`.
 - Damage to only the last update looks like an interrupted save, and updates wiped to zeros go unnoticed.
