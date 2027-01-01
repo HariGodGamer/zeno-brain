@@ -7,7 +7,7 @@ limits. [DECISIONS.md](DECISIONS.md) records what is fixed and what comes next.
 | --- | --- | --- |
 | 1. Weight archive: `.npa` | [npa/](npa/README.md) | v1.0, file format frozen |
 | 2. Memory graph in RAM and a reflex layer | [memory/](memory/README.md) | v0.1.3, answers few new wordings by itself |
-| 2B-1. Translator for new wordings, with a small language model | [slow/](slow/README.md) | **not good enough yet**: 2 of 149 unseen tricks answered wrongly, 32% of new wordings answered |
+| 2B-1b. Translator: asks back "Do you mean ...?" for new wordings, with a small language model | [slow/](slow/README.md) | targets reached on one unseen set, blind test still to come |
 
 ## Phase 1: .npa v1.0
 
@@ -71,8 +71,8 @@ believed.
 - **Good:** 0 wrong answers in 9,464 test questions, 5,304 of them tricks, and 0 in a blind test with 30 questions from someone
   else. Recall from 10,000 nodes takes a few milliseconds.
 - **Bad:** only 11% of questions in a new wording are answered directly. The target was 60%. It was 31% until we closed a leak
-  with names that contain another name. The rest is passed on. [slow/](slow/README.md) is
-  the first try at a language model for it.
+  with names that contain another name. The rest is passed on, for example to
+  [slow/](slow/README.md).
 
 [memory/README.md](memory/README.md) has the results, the limits and an example.
 

@@ -48,8 +48,9 @@ once. If a target is missed, we stop and report. No patching.
 ## Roadmap
 
 1. `npa/` v1.0: done. `memory/` v0.1: done.
-2. **2B-1b, now:** `slow/translator.py`. A small language model only chooses which taught fact is asked for, or none. Code
-   proposes that question, and after a yes the memory answers. Confirmed by: the scorecard above.
+2. **2B-1b, built, waiting for the owner's 30 questions:** `slow/translator.py`. A small language model only
+   chooses which taught fact is asked for, or none. Code proposes that question, and after a yes the memory answers. Confirmed by:
+   the scorecard above.
 3. **2B-2:** `slow/reader.py` for questions that need several facts. Dates and numbers are compared by code, not by the model.
 4. **Later:** a skill compiler that turns wordings the owner confirmed into taught ones, so they no longer wake the GPU. The
    translator only logs each yes and no for it.
