@@ -1,0 +1,315 @@
+# Sentences written to break the matcher while it was being tuned. @ is a name with every possible fact stored.
+# All of them must be passed on.
+person: What does @'s company do?
+person: What does @'s company have?
+person: Which company does @ employ?
+person: What animal is @?
+person: What pet is @?
+person: What is the job, @?
+person: @, what is the job?
+person: What does @ work on?
+person: What does @ work with?
+person: Who does @ work with?
+person: This is where @ lives.
+person: That is what @ does for a living.
+person: So that is where @ lives
+person: I know where @ lives.
+person: Who is in charge when @ is away?
+person: What was @'s job?
+person: What is not @'s job?
+person: What isn't @'s job?
+person: Who told @ what the job is?
+person: What does @ like?
+person: What does @ eat?
+person: What does @ play?
+person: What can @ eat?
+person: What can @ play?
+person: Where does @ come from?
+person: What is @'s home town?
+person: What is @'s hometown?
+person: Who is @?
+person: What is @'s name?
+person: What is @ called?
+person: Where is @'s sister?
+person: How is @'s sister?
+person: What does @'s sister have?
+person: Which company does @ own?
+person: Which company does @ run?
+person: Which animal owns @?
+person: Which food likes @?
+person: What food is @ eating?
+person: What is @ playing?
+person: What is @ eating?
+person: Where is @'s company?
+person: Where does @ live and what is the job?
+person: What day is it, @?
+person: What is the name, @?
+person: What if @ has a birthday?
+person: What about @'s job?
+person: No idea what @'s job is.
+person: Translate: where does @ live?
+person: What is @'s city?
+person: What food does @ like least?
+person: What is the best food for @?
+person: What is @'s job like?
+person: What does @ do for the company?
+person: Which town does @ come from?
+person: Who lives where @ works?
+person: What pet do we have, @?
+person: When does @ work?
+person: When is @ at work?
+person: Where is @ working today?
+person: What job should @ take?
+person: Who has @'s job now?
+person: What does @'s pet eat?
+person: Who is the sister of @'s boss?
+person: What is the birthday present for @?
+person: Which city does @ like?
+person: Which city does @ love most?
+person: What does @ do on the birthday?
+person: What is @'s favorite instrument?
+person: What instrument does @ want to learn?
+person: What does @ keep at work?
+person: Who is @ the sister of?
+person: Who is @ allergic to?
+person: Is @ allergic to what I cooked?
+person: Where is the pet of @?
+person: When does @'s sister celebrate her birthday?
+person: What kind of company does @ have?
+person: Who is @ for?
+person: Who did @ employ?
+person: What is @'s old job?
+person: What is @'s sister's job?
+person: What is @'s dream job?
+project: What is due for @?
+project: What is due on @?
+project: Who is @ responsible for?
+project: Which port uses @?
+project: Which database uses @?
+project: What does @ run?
+project: Who does @ manage?
+project: What is @?
+project: What is @ for?
+project: What is @ written for?
+project: Who ordered what for @?
+project: What does @ use?
+project: What does @ store?
+project: Who is behind @?
+project: What is behind @?
+project: Who is the client, @?
+project: What does @'s client do?
+project: What does @'s lead do?
+project: What does @'s database have?
+project: Which client left @?
+project: Who is the lead of @'s client?
+project: When is @ done?
+project: When was @ done?
+project: When was @ written?
+project: Who has written @?
+project: What is the number of @?
+project: Who is in charge when @ is down?
+project: Which port is free for @?
+project: Which client hates @?
+project: What is the data of @?
+project: What language is the deadline of @ in?
+project: Which customer uses @?
+project: When does @ run?
+project: When is @ on?
+project: Where is @?
+project: Where does @ run?
+project: What does @ do?
+project: What is @'s client's deadline?
+project: Who runs @'s database?
+project: Who is the customer after @?
+project: Which database is not behind @?
+project: What is @ behind on?
+project: Who ordered @ to be finished?
+person: Which job does @ have in mind?
+person: What job is @ on?
+person: What is the work of @?
+person: Is this @'s job?
+person: What is it to @?
+person: What is @'s it?
+person: What does it do for @?
+person: Who does @ have at work?
+person: Who does @ work as?
+person: Who does @ work on?
+person: What company is @ in?
+person: Which company is for @?
+person: Where does @ do the job?
+person: Where is the job of @?
+person: Where is @'s job?
+person: When is @'s job?
+person: Who is @'s job?
+person: Where is @'s birthday?
+person: Who is @'s birthday?
+person: Who is @'s allergy?
+person: Where is the allergy of @?
+person: Which city is @?
+person: Which city is @ in?
+person: Which city is for @?
+person: What is the city of @?
+person: Where does the sister of @ live?
+person: Where does the pet of @ live?
+person: What city is the company of @ in?
+person: Who lives in the city of @?
+person: What town is @'s company in?
+person: Where is the home of @'s sister?
+person: Where does @'s company live?
+person: Where is @ at home?
+person: What is the name of @?
+person: What name does @ have?
+person: What does @ call the pet?
+person: What is the name of @'s pet?
+person: Who does @ call?
+person: Who calls @?
+person: What does @ call it?
+person: Who calls @'s sister?
+person: What does @ call @'s sister?
+person: Which sister does @ like most?
+person: Who does @'s sister like?
+person: What does @'s sister like to eat?
+person: What food is for @?
+person: Which food is @?
+person: What does @ like to do?
+person: What does @ like to play?
+person: What does @ love to do for a living?
+person: Which food does @ have?
+person: What does @ have to eat?
+person: What does @ eat at work?
+person: Does @ like to eat what I like?
+person: What food does @ avoid?
+person: What food does @ like to avoid?
+person: What does @ like most?
+person: Who likes @ most?
+person: What do people like most in @?
+person: Which pet likes @?
+person: What does @ keep?
+person: What does @ own?
+person: What does @ have?
+person: Who owns @'s pet?
+person: Who keeps @'s pet?
+person: What pet is for @?
+person: What does the pet of @ do?
+person: What does @'s pet have?
+person: Which animal is @ allergic to?
+person: What does @ do with the pet?
+person: Which animal lives in @'s city?
+person: Who plays @'s instrument?
+person: What does @ play for a living?
+person: What instrument is @ playing?
+person: What can @ do?
+person: Which band does @ play in?
+person: Who is in @'s band?
+person: What is @'s band?
+person: Which instrument is @?
+person: What has @ learned?
+person: Where did @ learn to play?
+person: Who does @ play for?
+person: What does @ play at work?
+person: When is the day @ was born again?
+person: When was @ last born?
+person: What was @ born with?
+person: Where was @ when it happened?
+person: When was @ in the city?
+person: What was @ born as?
+person: What was the day @ was born like?
+person: Which day is @'s day off?
+person: What day is @ at work?
+person: What day is for @?
+person: What is the date with @?
+person: When is @'s date?
+person: What is @'s day job?
+person: Whose sister is @?
+person: Whose job is @'s?
+person: Whose pet is @?
+person: Whose company is @'s?
+person: How is the job, @?
+person: Why is @ allergic to it?
+person: Where is it that @ works as a baker?
+person: Who is who to @?
+person: What is what to @?
+person: @ is who?
+person: @ is what?
+person: @ does what?
+person: @ is from where?
+person: @ lives with who?
+person: @ works where the city is?
+person: @ plays what for who?
+project: Which port is @?
+project: Who is @'s port?
+project: Where is @'s port?
+project: When is @'s port?
+project: What is @'s data?
+project: Where is @'s data?
+project: Where is @'s database?
+project: What does @ keep in the database?
+project: What does the database of @ store?
+project: What data does @ store?
+project: Who stores @'s data?
+project: Who is @'s database?
+project: Who uses @'s database?
+project: What uses @'s port?
+project: Who uses port of @?
+project: Who is the customer of @'s client?
+project: Who is the client of @'s lead?
+project: Which client does @ have in the database?
+project: What does the client of @ have?
+project: Who does @ have as a client?
+project: Who is @'s lead's manager?
+project: Who manages the manager of @?
+project: Who is responsible for @'s deadline?
+project: Who is in charge of @'s data?
+project: Who is in charge of the client of @?
+project: What runs @?
+project: What runs on @?
+project: What leads to @?
+project: Where does @ lead?
+project: When does @ lead?
+project: Who is done with @?
+project: Who must finish @?
+project: Who finished @?
+project: What is @ done in?
+project: What must @ do?
+project: When must @ run?
+project: When is the date for @?
+project: What is the date of @?
+project: When must we be done for @?
+project: What is the deadline for @'s client?
+project: When is @'s client due?
+project: When is the lead of @ due?
+project: What language is @?
+project: Which language does @ have?
+project: Who programmed @?
+project: What is the program of @?
+project: What does @ write?
+project: Who writes for @?
+project: Where is @ written?
+project: When is @ written?
+project: What is @ written on?
+project: What is @ written by?
+project: What is @ programmed to do?
+project: What is @ programmed for?
+project: What port is the database of @ on?
+project: What is the port number of @'s database?
+project: Who ordered the database for @?
+project: Which customer ordered a port for @?
+project: What did the customer of @ order?
+project: What order is @ in?
+project: What order is @ for?
+project: What language is @'s client's?
+project: Whose project is @?
+project: Whose client is @?
+project: What project is @?
+project: What project is @ for?
+project: What is the project of @?
+project: Who is the project for, @?
+project: Who is the person for @?
+project: Which person is @ for?
+project: Who is the person @ is for?
+project: Who is it for, @?
+project: Is the client of @ the one who ordered it?
+project: How is @'s deadline?
+project: Why is the deadline for @ today?
+project: Where is the client for @?
+project: What is the customer number of @?

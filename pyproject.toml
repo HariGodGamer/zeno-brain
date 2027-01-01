@@ -16,7 +16,7 @@ dynamic = ["version"]
 test = ["pytest>=9", "safetensors>=0.8"]
 
 [tool.setuptools]
-packages = ["npa"]
+packages = ["npa", "memory"]
 
 [tool.setuptools.dynamic]
 version = { attr = "npa.__version__" }
