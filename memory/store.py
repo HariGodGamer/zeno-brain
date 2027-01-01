@@ -24,11 +24,7 @@ class DamagedLog(RuntimeError):
 
 def _parse(line):
     """The record, or None if the line is damaged."""
-    try:
-        if int(line[:8], 16) == zlib.crc32(line[9:]) and line[8:9] == b" ":
-            return json.loads(line[9:])
-    except ValueError:
-        pass
+    return json.loads(line[9:]) if line[:9] == b"%08x " % zlib.crc32(line[9:]) else None
 
 
 class Log:
