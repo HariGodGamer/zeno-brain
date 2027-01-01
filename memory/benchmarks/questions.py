@@ -46,7 +46,7 @@ def unknown(name, known, rng):
             f"{rng.choice(NAMES['extra'])} {name}", f"{name} {rng.choice(NAMES['extra'])}",  # contains a known name
             first])                                                                  # shared by several names
         shared = sum(n.split()[0] == other for n in known)
-        if other not in known and " " not in (other[0], other[-1]) and "  " not in other and (" " in other or shared > 1):
+        if other.lower() not in {n.lower() for n in known} and " " not in (other[0], other[-1]) and "  " not in other and (" " in other or shared > 1):
             return other
 
 
