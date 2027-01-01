@@ -33,7 +33,9 @@ stored in the memory.
 
 Read these with care:
 
-- **60% is reached by a hair.** With 151 wordings, the true value may lie anywhere between 54% and 70%.
+- **60% is reached by a hair.** With 151 wordings, the true value may lie anywhere between 54% and 70%. On an
+  [older set](benchmarks/results_final_rerun.md), already used to choose the limit, one group of new wordings reached only 51% to
+  56%, and another 76%.
 - **Questions about projects do much better than questions about people:** 75% against 54%. The worst are favorite food (2 of 10),
   allergy (3 of 9) and home (4 of 10).
 - **Zero is not proof of zero.** None wrong in 151 wordings still allows about 2%.
