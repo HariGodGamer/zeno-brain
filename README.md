@@ -6,7 +6,7 @@ limits. [DECISIONS.md](DECISIONS.md) records what is fixed and what comes next.
 | Phase | Folder | Status |
 | --- | --- | --- |
 | 1. Weight archive: `.npa` | [npa/](npa/README.md) | v1.0, file format frozen |
-| 2. Memory graph in RAM and a reflex layer | [memory/](memory/README.md) | v0.1.2, answers few new wordings by itself |
+| 2. Memory graph in RAM and a reflex layer | [memory/](memory/README.md) | v0.1.3, answers few new wordings by itself |
 | 2B-1. Translator for new wordings, with a small language model | [slow/](slow/README.md) | **not good enough yet**: 2 of 149 unseen tricks answered wrongly, 32% of new wordings answered |
 
 ## Phase 1: .npa v1.0
@@ -61,7 +61,7 @@ times come from v0.3; v1.0 was checked side by side on saves and cold loads and 
 [npa/README.md](npa/README.md) has the GPT-2 results, the complete table of limits, the file format and how to reproduce
 the benchmarks.
 
-## Phase 2: memory v0.1.2
+## Phase 2: memory v0.1.3
 
 **A memory in RAM that answers only when it is sure, in well under 2 ms, and passes everything else on.**
 

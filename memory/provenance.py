@@ -21,10 +21,8 @@ def decide(authority, value, current):
     new = rank(authority)
     if current and current["value"].casefold() == value.casefold() and new <= rank(current["authority"]):
         return "repeat"
-    if new == 0:
-        return "claim"
-    if current is None:
-        return "new"
+    if new == 0 or current is None:
+        return "new" if new else "claim"
     return "replaced" if new >= rank(current["authority"]) else "contested"
 
 

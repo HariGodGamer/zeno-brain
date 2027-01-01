@@ -108,6 +108,27 @@ def test_capital_letters_decide_where_a_name_ends():
         assert m.ask(text).kind == "route", text
 
 
+@pytest.mark.parametrize("typed", ["{}+", "{} +", "{}*", "{}#", "{} #", "{}$", "{}%", "{}=", "{}&", "{}\u2122", "{}-", "{} -", "+{}", "#{}", "*{}*", "~{}", "{}/", "{} \u2013"])
+def test_a_sign_next_to_a_name_may_belong_to_it(typed):
+    """Who leads C++? The sign used to be dropped, so that was read as a question about C."""
+    m = taught()
+    for name, relation in (("C", "lead"), ("Grey Otter", "port"), ("O'Brien", "home")):
+        m.tell(name, relation, "secret", "user_direct")
+    for question in ("Who leads {0}?", "who leads {0}", "Who is {0}'s lead?", "What port does {0} run on?", "what is the port of {0}",
+                     "Where does {0} live?", "where does {0} live"):
+        for name in ("C", "Grey Otter", "Grey  otter", "O'Brien", "O\u2019Brien"):
+            assert m.ask(question.format(typed.format(name))).text is None, question.format(typed.format(name))
+
+
+def test_punctuation_does_not_belong_to_a_name():
+    m = taught()
+    m.tell("C", "lead", "Ivo", "user_direct")
+    for text in ('Who leads "C"?', "Who leads C...", "Who leads (C)?", "who leads c!", "Who leads \u201cC\u201d?", "Who leads [C]?"):
+        assert m.ask(text).text == "Ivo", text
+    m.tell("C++", "port", "80", "user_direct")
+    assert m.ask("Who leads C++?").text is m.ask("Who leads C?").text is None  # now two names that read the same
+
+
 def test_blind_test_questions_get_no_wrong_answer():
     result = blind.run(HERE.parent / "benchmarks" / "blind_questions.txt")
     assert result.splitlines()[-1] == "30 questions: 29 correct, 1 passed on although it knew, 0 WRONG."

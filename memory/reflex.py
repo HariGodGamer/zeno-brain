@@ -18,6 +18,7 @@ PHRASES = [(re.compile(a), b) for a, b in [
     (r"\bhome town\b", "hometown"), (r"\b(?:needs? to|ha(?:ve|s) to)\b", "must")]]
 WORD = re.compile(r"'s\b|[\w@]+(?:-\w+)*|,")
 WHAT_IS = re.compile(rf"\b(?:is|are) (?:(?:{'|'.join(PREPOSITIONS)}) )?@ $")
+SIGN = r"""[^\w\s"'\u201c\u201d\u2018\u2019\u00ab\u00bb()\[\],.:;?!\u2026-]|(?<!\w)-|-(?!\w)"""  # C++, Atlas #: not punctuation
 SUFFIX = re.compile(r"(?<=\w{2})ing$|(?<=\w{3})(?:ed|es|s)$")
 # Plain synonyms only: each group is read as its first word. Words that are merely related would cause wrong answers.
 SYNONYMS = """job occupation profession career vocation trade|company employer firm business organization organisation
@@ -88,11 +89,13 @@ def parse(words):
 
 
 def capitals(text, name):
-    """Do capital letters show where the name ends? True: yes. False: no, "does ann an live" may be about Ann or Ann An.
-    None: the word before or after it has one too and may belong to it. The first word of a text always has one."""
-    found = re.search(rf"(?:\w\W+(\w+)\W+)?(?<!\w)({re.escape(name)})(?!\w)(?:\W+(\w+))?", " ".join(text.split()), re.IGNORECASE)
+    """Do capital letters show where the name ends? True: yes. False: no, "does ann an live" may be about Ann or Ann An. None: a
+    capital word or a sign next to it may belong to it: Ann An, Ann+. The first word of a text always has a capital letter."""
+    text, name = " ".join(text.split()), re.escape(name)
+    found = re.search(rf"(?:\w\W+(\w+)\W+)?(?<!\w)({name})(?!\w)(?:\W+(\w+))?", text, re.IGNORECASE)
+    sign = re.search(rf"(?:{SIGN})\s*{name}(?!\w)|(?<!\w){name}\s*(?:{SIGN})" if found else SIGN, text, re.IGNORECASE)
     before, own, after = found.groups("") if found and not text.isupper() else ("", "", "")
-    return None if before[:1].isupper() or after[:1].isupper() else own[:1].isupper()
+    return None if sign or before[:1].isupper() or after[:1].isupper() else own[:1].isupper()
 
 
 class Names:

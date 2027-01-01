@@ -1,4 +1,4 @@
-# memory v0.1.2
+# memory v0.1.3
 
 Phase 2 of [zeno-brain](../README.md).
 
@@ -62,10 +62,10 @@ m.close()
 ## Results
 
 One laptop (Windows 11, Python 3.12), 520 names with 4 facts each. The questions and the scoring were committed before the
-matcher was written. The final set was asked on finished code, v0.1.0. That run counts. Versions 0.1.1 and 0.1.2 closed leaks,
+matcher was written. The final set was asked on finished code, v0.1.0. That run counts. Versions 0.1.1 to 0.1.3 closed leaks,
 see below, and were checked with the same questions, which were no longer unseen.
 
-| Final questions | Asked | Different wordings | v0.1.0, first run | v0.1.2 | Target | |
+| Final questions | Asked | Different wordings | v0.1.0, first run | v0.1.3 | Target | |
 | --- | --- | --- | --- | --- | --- | --- |
 | Taught wordings | 2,080 | 160 | 100% answered | 100% answered | at least 95% | reached |
 | **New wordings** | 2,080 | 96 | 31% answered | **11% answered**, the rest passed on | at least 60% | **missed** |
@@ -82,6 +82,10 @@ names all have two words, so the benchmark had missed it. We then glued every fi
 name: 9,270 of 56,000 such questions got Ann's fact. In v0.1.1 it was 0 if everything was typed normally, in small letters or in
 capitals, and 28 if only the name had a capital ("Who leads for Ann?"). In v0.1.2 it is 0 in all four cases. The price is the
 drop from 31% to 11% above.
+
+**The second leak.** Until v0.1.2, a sign next to a name was dropped, so "Who leads Atlas+?" got the answer for Atlas, and with
+only "C" known, a question about "C++" got the answer for C. Now a sign such as + # * & / or a loose hyphen passes the question
+on. Normal punctuation does not. This changed no result in the table.
 
 **Merged names.** Until v0.1.1, a person and a project with the same name were treated as one, so a question about the project
 could get the person's fact. Now relations can have a kind, and a fact of the other kind is refused.

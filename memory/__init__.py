@@ -11,7 +11,7 @@ from .store import DamagedLog, Log
 
 # kind: "reflex" (fixed reply), "memory" (stored fact, reason says if it is disputed) or "route" (reason says why).
 # surprise: 0 for something fully known, 1 for something entirely new.
-__version__ = "0.1.2"
+__version__ = "0.1.3"
 OPS = ("teach", "rule", "fact", "note", "link", "used", "forget", "promoted")
 Answer = namedtuple("Answer", "kind text reason fact surprise")
 
