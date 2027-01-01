@@ -6,7 +6,7 @@ limits.
 | Phase | Folder | Status |
 | --- | --- | --- |
 | 1. Weight archive: `.npa` | [npa/](npa/README.md) | v1.0, file format frozen |
-| 2. Memory graph in RAM and a reflex layer | [memory/](memory/README.md) | v0.1, answers too few new wordings so far |
+| 2. Memory graph in RAM and a reflex layer | [memory/](memory/README.md) | v0.1.1, answers few new wordings by itself |
 
 ## Phase 1: .npa v1.0
 
@@ -60,16 +60,17 @@ times come from v0.3; v1.0 was checked side by side on saves and cold loads and 
 [npa/README.md](npa/README.md) has the GPT-2 results, the complete table of limits, the file format and how to reproduce
 the benchmarks.
 
-## Phase 2: memory v0.1
+## Phase 2: memory v0.1.1
 
 **A memory in RAM that answers only when it is sure, in well under 2 ms, and passes everything else on.**
 
 Facts stay outside the model, each with a permanent id, a time and a source rank. Untrusted text can be remembered, but never
 believed.
 
-- **Good:** 0 wrong answers in 9,464 test questions, 5,304 of them tricks. Recall from 10,000 nodes takes a few milliseconds.
-- **Bad:** only 31% of questions in a new wording are answered directly. The target was 60%. The rest is passed on to a
-  language model, which is not part of this phase yet.
+- **Good:** 0 wrong answers in 9,464 test questions, 5,304 of them tricks, and 0 in a blind test with 30 questions from someone
+  else. Recall from 10,000 nodes takes a few milliseconds.
+- **Bad:** only 12% of questions in a new wording are answered directly. The target was 60%. It was 31% until we closed a leak
+  with names that contain another name. The rest is passed on to a language model, which is not part of this phase yet.
 
 [memory/README.md](memory/README.md) has the results, the limits and an example.
 
@@ -80,7 +81,7 @@ pip install -e .[test]
 pytest
 ```
 
-They take about 25 seconds and need no downloads. GPU tests are skipped without a CUDA GPU.
+They take about 30 seconds and need no downloads. GPU tests are skipped without a CUDA GPU.
 
 ## Licence
 
