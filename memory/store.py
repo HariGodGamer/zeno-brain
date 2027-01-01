@@ -20,11 +20,6 @@ class DamagedLog(RuntimeError):
     """A line of the log is damaged or missing. Nothing was changed."""
 
 
-def _parse(line):
-    """The record, or None if the line is damaged."""
-    return json.loads(line[9:]) if line[:9] == b"%08x " % zlib.crc32(line[9:]) else None
-
-
 class Log:
     def __init__(self, path):
         self.path, self.count, self.end, self._batch = os.fspath(path), 0, 0, False
@@ -41,7 +36,7 @@ class Log:
         self._f.seek(0)
         lines, records = self._f.read().split(b"\n"), []
         for i, line in enumerate(lines[:-1]):
-            record = _parse(line)
+            record = json.loads(line[9:]) if line[:9] == b"%08x " % zlib.crc32(line[9:]) else None
             if record is None or record.get("n") != i:  # an interrupted save leaves no newline, so this is damage
                 raise DamagedLog(f"{self.path}: line {i + 1} is damaged or missing")
             records.append(record)

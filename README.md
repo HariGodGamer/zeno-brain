@@ -1,12 +1,12 @@
 # zeno-brain
 
 A modular AI brain that runs on your own computer, built in phases. Each phase has its own folder, tests and documented
-limits.
+limits. [DECISIONS.md](DECISIONS.md) records what is fixed and what comes next.
 
 | Phase | Folder | Status |
 | --- | --- | --- |
 | 1. Weight archive: `.npa` | [npa/](npa/README.md) | v1.0, file format frozen |
-| 2. Memory graph in RAM and a reflex layer | [memory/](memory/README.md) | v0.1.1, answers few new wordings by itself |
+| 2. Memory graph in RAM and a reflex layer | [memory/](memory/README.md) | v0.1.2, answers few new wordings by itself |
 
 ## Phase 1: .npa v1.0
 
@@ -60,7 +60,7 @@ times come from v0.3; v1.0 was checked side by side on saves and cold loads and 
 [npa/README.md](npa/README.md) has the GPT-2 results, the complete table of limits, the file format and how to reproduce
 the benchmarks.
 
-## Phase 2: memory v0.1.1
+## Phase 2: memory v0.1.2
 
 **A memory in RAM that answers only when it is sure, in well under 2 ms, and passes everything else on.**
 
@@ -69,7 +69,7 @@ believed.
 
 - **Good:** 0 wrong answers in 9,464 test questions, 5,304 of them tricks, and 0 in a blind test with 30 questions from someone
   else. Recall from 10,000 nodes takes a few milliseconds.
-- **Bad:** only 12% of questions in a new wording are answered directly. The target was 60%. It was 31% until we closed a leak
+- **Bad:** only 11% of questions in a new wording are answered directly. The target was 60%. It was 31% until we closed a leak
   with names that contain another name. The rest is passed on to a language model, which is not part of this phase yet.
 
 [memory/README.md](memory/README.md) has the results, the limits and an example.

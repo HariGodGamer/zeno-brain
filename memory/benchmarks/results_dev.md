@@ -1,11 +1,11 @@
 # Phase 2, tuning questions
 
-memory 0.1.1, Python 3.12.10, NumPy 2.6.0
+memory 0.1.2, Python 3.12.10, NumPy 2.6.0
 
 | questions | asked | wordings | correct | passed on | wrong |
 | --- | --- | --- | --- | --- | --- |
 | known | 2080 | 160 | 100.0% | 0.0% | 0 |
-| new | 2080 | 80 | 32.5% | 67.5% | 0 |
+| new | 2080 | 80 | 28.1% | 71.9% | 0 |
 | no such fact | 1500 | 239 | 0.0% | 100.0% | 0 |
 | unknown name | 1500 | 238 | 0.0% | 100.0% | 0 |
 | unrelated | 336 | 28 | 0.0% | 100.0% | 0 |
@@ -103,12 +103,12 @@ New wordings that were passed on (76 of 80):
 
 | step | median (ms) | slowest 1% from (ms) | worst (ms) | target for 99% | |
 | --- | --- | --- | --- | --- | --- |
-| Fixed reply | 0.007 | 0.013 | 0.13 | < 2 ms | PASS |
-| Question answered or passed on | 0.087 | 0.293 | 0.43 | < 2 ms | PASS |
-| Recall, one name | 3.167 | 5.069 | 6.44 | < 10 ms | PASS |
-| Recall, two names | 3.115 | 4.766 | 7.04 | < 10 ms | PASS |
-| Recall right after a change | 6.693 | 9.915 | 11.54 | < 10 ms | PASS |
-| Save one fact, flushed to disk | 0.733 | 1.532 | 2.08 | - | - |
+| Fixed reply | 0.009 | 0.019 | 0.19 | < 2 ms | PASS |
+| Question answered or passed on | 0.102 | 0.333 | 0.69 | < 2 ms | PASS |
+| Recall, one name | 3.288 | 5.402 | 8.86 | < 10 ms | PASS |
+| Recall, two names | 3.147 | 4.798 | 7.90 | < 10 ms | PASS |
+| Recall right after a change | 5.248 | 9.271 | 10.73 | < 10 ms | PASS |
+| Save one fact, flushed to disk | 0.641 | 1.338 | 6.06 | - | - |
 
 What the top 10 of a recall contains (no target was set):
 

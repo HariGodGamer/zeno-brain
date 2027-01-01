@@ -28,9 +28,9 @@ def save(name, text):
 def build(facts, path=None):
     m = Memory(path)
     with m.batch():
-        for relations in q.RELATIONS.values():
+        for kind, relations in q.RELATIONS.items():
             for relation, texts in relations.items():
-                m.teach(relation, texts["known"])
+                m.teach(relation, texts["known"], kind)
         for name, (_, known) in facts.items():
             for relation, value in known.items():
                 m.tell(name, relation, value, "user_direct")

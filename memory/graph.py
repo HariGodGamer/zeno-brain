@@ -12,8 +12,7 @@ class Graph:
         self.rank, self.seen = np.zeros(1024, np.int8), np.zeros(1024, bool)  # per node; seen: may come back from recall
         self.a, self.b = np.zeros(4096, np.intp), np.zeros(4096, np.intp)
         self.keep, self.heat, self.last = np.zeros(4096), np.zeros(4096), np.zeros(4096)
-        self.trust = np.zeros(4096, np.int8)
-        self._flow = None
+        self.trust, self._flow = np.zeros(4096, np.int8), None
 
     def add(self, node, rank):
         row = len(self.nodes)

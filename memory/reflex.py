@@ -22,9 +22,9 @@ SUFFIX = re.compile(r"(?<=\w{2})ing$|(?<=\w{3})(?:ed|es|s)$")
 # Plain synonyms only: each group is read as its first word. Words that are merely related would cause wrong answers.
 SYNONYMS = """job occupation profession career vocation trade|company employer firm business organization organisation
 workplace|city town village|live reside dwell|home house residence|birthday birthdate|food dish meal cuisine|like love enjoy
-prefer adore|most best|own keep hold possess store|day date|write written code program implement|finish done
-complete ready deliver|lead leader manage manager run head boss direct supervise oversee|client customer|order commission
-|database db datastore|allergic intolerant|can able"""
+prefer adore|most best|own keep hold possess store|day date|write written code program implement|finish done complete ready
+deliver|lead leader manage manager run head boss direct supervise oversee|client customer|order commission|database db
+datastore|allergic intolerant|can able"""
 
 # words: {(stem, role)}. last: a preposition at the end or moved to the front. near: the two words on each side of the name
 Parsed = namedtuple("Parsed", "ask words last near")
@@ -77,13 +77,13 @@ def parse(words):
                 role = "now"
             found.append((negated + (word[:2] if main else stem(word)), role))
             negated = ""
-    if len(dict(found)) < len(found):  # the client of the customer of @
+    once = NEUTRAL - {"a", "the", "of"} | {"not"}  # twice in: who is @ 's sister is
+    if len(dict(found)) < len(found) or any(words.count(w) > 1 for w in once):  # the client of the customer of @
         return None
     last = words[-1] if words[-1] in PREPOSITIONS - {"by"} else lead_in[0] if lead_in and lead_in[0] in PREPOSITIONS else ""
-    padded = ["", "", *words, "", ""]
-    kinds = [w if w in NEUTRAL or not w else "ask" if w in ASK else "word" for w in padded]
-    left, right = (stem(padded[i]) if kinds[i] == "word" else kinds[i] for i in (at + 1, at + 3))
-    near = kinds[at], left, right, "" if right == "'s" else kinds[at + 4]
+    far, left, _, right, beyond = ["", "", *words, "", ""][at:at + 5]
+    blur = lambda w: w if w in NEUTRAL or w in ("", "can", "able", "must") else "ask" if w in ASK else "word"
+    near = far if left in PREPOSITIONS else blur(far), left, right, "" if right == "'s" else blur(beyond)
     return Parsed(ASK[words[first]] if first is not None else "what", frozenset(found), last, near)
 
 
@@ -143,6 +143,6 @@ class Reflex:
             if not odd and whole:
                 fits[relation] = max(whole)
         top = [r for r, size in fits.items() if size == max(fits.values())]
-        if len(top) == 1 and parsed.near in {t.near for t in self.taught[top[0]]}:  # not so in "where does Ann an live"
+        if len(top) == 1 and (parsed.ask, parsed.near) in {(t.ask, t.near) for t in self.taught[top[0]]}:  # not "leads of Ann"
             return top[0], "", 0.0
         return None, "could mean several things" if len(top) > 1 else "unknown wording", best

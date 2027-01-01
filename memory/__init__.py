@@ -11,7 +11,7 @@ from .store import DamagedLog, Log
 
 # kind: "reflex" (fixed reply), "memory" (stored fact, reason says if it is disputed) or "route" (reason says why).
 # surprise: 0 for something fully known, 1 for something entirely new.
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 OPS = ("teach", "rule", "fact", "note", "link", "used", "forget", "promoted")
 Answer = namedtuple("Answer", "kind text reason fact surprise")
 
@@ -20,7 +20,7 @@ class Memory:
     def __init__(self, path=None, clock=time.time):
         """path: the log file, created if missing. None keeps everything in RAM only."""
         self.clock, self.graph, self.reflex, self.subjects, self.cues = clock, Graph(), Reflex(), Names(), Names()
-        self.entities, self.current, self.claims = {}, {}, defaultdict(list)  # the last two by (name, relation)
+        self.entities, self.kinds, self.current, self.claims = {}, {}, {}, defaultdict(list)  # the last two by (name, relation)
         self.log = Log(path) if path else None
         try:
             for record in self.log.read() if self.log else ():
@@ -41,13 +41,15 @@ class Memory:
         return getattr(self, "_" + r["op"])(**{k: v for k, v in r.items() if k not in ("op", "n")})
 
     # --- what it is told
-    def teach(self, relation, wordings):
-        """Questions that ask for this relation, with {0} for the name. Only the program should call this, never a source."""
+    def teach(self, relation, wordings, kind=""):
+        """Questions that ask for this relation, with {0} for the name. Only the program should call this, never a source.
+        kind: who has it, such as "person" or "project". No name has facts of two kinds."""
         Reflex().teach(relation, wordings)  # refuse bad wordings before they reach the log
-        self._write("teach", relation=relation, wordings=list(wordings))
+        self._write("teach", relation=relation, wordings=list(wordings), **({"kind": kind} if kind else {}))
 
-    def _teach(self, time, relation, wordings):
+    def _teach(self, time, relation, wordings, kind=""):
         self.reflex.teach(relation, wordings)
+        self.kinds[relation] = kind or self.kinds.get(relation, "")
 
     def rule(self, text, reply):
         """A fixed reply to an exact sentence; case and punctuation do not matter."""
@@ -62,7 +64,9 @@ class Memory:
         if not tokens(name) or not value or not relation:
             raise ValueError("a fact needs a name, a relation and a value")
         authority = weakest(authority, [self.node(i)["authority"] for i in derived_from])
-        key, nodes = (name.casefold(), relation), self.graph.nodes
+        key, nodes, kind = (name.casefold(), relation), self.graph.nodes, self.kinds.get(relation)
+        if kind and (has := {k for r, k in self.kinds.items() if k and (key[0], r) in self.current} - {kind}):
+            raise ValueError(f"{name} is a {has.pop()}, and {relation} belongs to a {kind}: use another name")
         now = self.current.get(key, -1)
         outcome = decide(authority, value, nodes[now] if now >= 0 else None)
         same = [now] if outcome == "repeat" else []
@@ -164,8 +168,8 @@ class Memory:
         return row
 
     def _disputes(self, key):
-        rows = [i for i in self.claims.get(key, ()) if i > self.current.get(key, i)]  # older ones are settled
-        return [self.graph.nodes[i] for i in rows if self.graph.nodes[i]["state"] == "contested"]
+        newer = [self.graph.nodes[i] for i in self.claims.get(key, ()) if i > self.current.get(key, i)]  # older ones are settled
+        return [claim for claim in newer if claim["state"] == "contested"]
 
     def conflicts(self):
         """[(believed fact, newer contradicting statement)]. Settle one with forget(), or by telling a new value."""
@@ -206,7 +210,8 @@ class Memory:
         """[(facts, meta)] ready to be trained into an .npa update, with meta for NPAFile.append_delta. Only believed facts
         from the user or a verified test, used often enough, and not contradicted by another source of that rank."""
         disputed = {now["id"] for now, claim in self.conflicts() if rank(claim["authority"]) >= PROMOTABLE}
-        facts = [f for f in map(self.graph.nodes.__getitem__, self.current.values()) if rank(f["authority"]) >= PROMOTABLE and f["uses"] >= min_uses
+        facts = [self.graph.nodes[i] for i in self.current.values()]
+        facts = [f for f in facts if rank(f["authority"]) >= PROMOTABLE and f["uses"] >= min_uses
                  and "promoted" not in f and f["id"] not in disputed]
         stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(self.clock()))
         return [(facts[i:i + BATCH], npa_meta(facts[i:i + BATCH], stamp)) for i in range(0, len(facts), BATCH)]

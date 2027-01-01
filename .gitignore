@@ -19,3 +19,7 @@ npa/benchmarks/data/anchor.json
 *.npa.damaged
 *.npa.tmp
 !npa/tests/data/*.npa
+
+# slow/: the language model and the log of question wordings
+slow/models/
+*.templates.jsonl

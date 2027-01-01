@@ -1,11 +1,11 @@
 # Phase 2, final questions
 
-memory 0.1.1, Python 3.12.10, NumPy 2.6.0
+memory 0.1.2, Python 3.12.10, NumPy 2.6.0
 
 | questions | asked | wordings | correct | passed on | wrong |
 | --- | --- | --- | --- | --- | --- |
 | known | 2080 | 160 | 100.0% | 0.0% | 0 |
-| new | 2080 | 96 | 12.3% | 87.7% | 0 |
+| new | 2080 | 96 | 10.6% | 89.4% | 0 |
 | no such fact | 1500 | 255 | 0.0% | 100.0% | 0 |
 | unknown name | 1500 | 256 | 0.0% | 100.0% | 0 |
 | unrelated | 588 | 49 | 0.0% | 100.0% | 0 |
@@ -112,4 +112,4 @@ New wordings that were passed on (91 of 96):
 - {0} was born where?
 - {0} works as what exactly?
 
-Without the synonyms that only the final questions contain (boss, commission, db, deliver, organisation, ready, trade, workplace): 9.7% of the new wordings answered, 0 wrong answers.
+Without the synonyms that only the final questions contain (boss, commission, db, deliver, organisation, ready, trade, workplace): 8.8% of the new wordings answered, 0 wrong answers.
