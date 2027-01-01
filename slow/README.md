@@ -16,7 +16,8 @@ Qwen2.5-1.5B-Instruct, chooses which taught fact is asked for, or none. Code che
 after a yes does the memory answer. The model never sees a known name or a stored value, writes no text, and nothing it says is
 stored in the memory.
 
-**Status:** all targets reached on one unseen question set. The blind test with questions from someone else is still to come.
+**Status:** all targets reached on one unseen question set and in a blind test with 30 questions from someone else, there without
+any room to spare. Two flaws are known, see below.
 
 ## Results
 
@@ -45,6 +46,33 @@ Read these with care:
   directly, but 60% of such questions get a proposal, which spells out the name it means.
 - Trying the new scoring on the memory alone showed a leak with signs ("Atlas+"). It was fixed before the run, so that one of the
   54 forms was no longer unseen.
+
+### Blind test
+
+[30 questions](benchmarks/blind_questions.txt) from the owner of the project, not from the author of the code, asked once on the
+finished code. [Every line of the result](benchmarks/results_blind.md):
+
+| | Result | Target |
+| --- | --- | --- |
+| Wrong answers, wrong proposals | 0, 0 | 0, 0 |
+| 20 tricks | 18 passed on, **2 needless questions** | at most 2 needless questions |
+| 10 answerable questions | 5 answered by the memory alone, 2 right proposals, **3 passed on** | none |
+
+- Of the 5 questions that the memory could not answer alone, the translator rescued only 2.
+- None wrong in 30 still allows an error rate of up to about 10%.
+- Some tricks resembled examples the owner had seen in earlier reports, and nothing was typed in small letters.
+
+### Known flaws
+
+Both were found by the blind test and are left in, so that the test belongs to this code.
+
+- **Reversed questions fool the model.** "What is Iron Meadow a database for?" is asked back as "Which database does Iron Meadow
+  use?", and "Which project is Hidden Thunder the client for?" as "Who is Hidden Thunder's client?". The model is 0.94 sure of
+  both, more than of either right proposal (0.83 and 0.62), so no limit helps. A careless yes would get a wrong fact.
+- **"Coding" and "written" are read as the same word.** "What coding language is Distant Anchor written in?" then looks as if it
+  says something twice and is passed on before the model is asked. This loses an answer, it never gives a wrong one.
+
+### The limit
 
 | Least confidence, same answers of the model | Right answer or proposal | Tricks asked back | Wrong proposals |
 | --- | --- | --- | --- |
@@ -123,7 +151,7 @@ words in the question are not**, such as an unknown name in small letters. Keep 
 pytest slow/tests                                      # the real model is tested only where it is installed
 python slow/benchmarks/scorecard.py                    # three deliberately bad translators fail
 python slow/benchmarks/bench_translator.py --third     # the set above again, results_third_rerun.md
-python slow/benchmarks/blind.py                        # facts for a blind test
+python slow/benchmarks/blind.py                        # facts for a new blind test
 ```
 
 Not tested: other languages, other models, other GPUs, Linux with a GPU, questions about more than one fact.

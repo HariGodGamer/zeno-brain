@@ -48,7 +48,7 @@ once. If a target is missed, we stop and report. No patching.
 ## Roadmap
 
 1. `npa/` v1.0: done. `memory/` v0.1: done.
-2. **2B-1b, built, waiting for the owner's 30 questions:** `slow/translator.py`. A small language model only
+2. **2B-1b: done,** blind test passed with 0 wrong and 2 of 2 allowed needless questions: `slow/translator.py`. A small language model only
    chooses which taught fact is asked for, or none. Code proposes that question, and after a yes the memory answers. Confirmed by:
    the scorecard above.
 3. **2B-2:** `slow/reader.py` for questions that need several facts. Dates and numbers are compared by code, not by the model.

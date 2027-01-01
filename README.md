@@ -7,7 +7,7 @@ limits. [DECISIONS.md](DECISIONS.md) records what is fixed and what comes next.
 | --- | --- | --- |
 | 1. Weight archive: `.npa` | [npa/](npa/README.md) | v1.0, file format frozen |
 | 2. Memory graph in RAM and a reflex layer | [memory/](memory/README.md) | v0.1.3, answers few new wordings by itself |
-| 2B-1b. Translator: asks back "Do you mean ...?" for new wordings, with a small language model | [slow/](slow/README.md) | targets reached on one unseen set, blind test still to come |
+| 2B-1b. Translator: asks back "Do you mean ...?" for new wordings, with a small language model | [slow/](slow/README.md) | targets reached on one unseen set and in a blind test, 2 known flaws |
 
 ## Phase 1: .npa v1.0
 

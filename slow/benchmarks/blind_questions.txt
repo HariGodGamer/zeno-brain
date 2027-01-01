@@ -1,0 +1,31 @@
+# The owner's 30 questions, asked once on 2B-1b. They are no longer unseen: use new ones for a new test.
+Which city is Sofia Ulrich based in? | Boston
+Where does Miller Nils Yilmaz live? | -
+What is Iron Meadow a database for? | -
+What dish does Nils Yilmaz like best? | tacos
+Where does Sofia Ulrich's sister live? | -
+What is Viktor Lindqvist jr's job? | -
+What does Rafael Dorsey do for a living? | nurse
+Who is Ann Carver a pet of? | -
+Where does Hana Nguyen live? | -
+Which company employs Ann Carver? | Ostra Airlines
+What is Moreau allergic to? | -
+What is Oscar Moreau's boss allergic to? | -
+On what date was Oscar Moreau born? | 28 June
+Where is Ann Carver von Berg employed? | -
+Which project is Hidden Thunder the client for? | -
+What triggers an allergic reaction in Hana Nguyen? | garlic
+What port does Hidden run on? | -
+What is Viktor Whitlock's job? | -
+What animal does Maya Moreau keep as a pet? | ferret
+What is the favorite food of Iron Meadow's lead? | -
+What coding language does Hidden Bridge use? | -
+Which database engine backs Hidden Bridge? | Neo4j
+What is the pet of Viktor Lindqvist's brother? | -
+When is Iron Meadow due? | -
+When is Hidden Thunder due? | 7 January
+What is Rafael Dorsey's annual salary? | -
+Who leads for Maya Moreau? | -
+What coding language is Distant Anchor written in? | Lua
+Why is Oscar Moreau allergic to lupin? | -
+Between Hidden Thunder and Distant Anchor, which deadline is earlier? | -
